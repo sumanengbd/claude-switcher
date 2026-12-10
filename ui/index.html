@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Claude Switcher</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <img class="app-logo" src="favicon.png" alt="" width="18" height="18" />
+        <span class="app-name">Claude Switcher</span>
+      </div>
+      <div class="titlebar-right window-controls">
+        <button type="button" class="win-btn" id="btnMin" title="Minimize">─</button>
+        <button type="button" class="win-btn" id="btnMax" title="Maximize">□</button>
+        <button type="button" class="win-btn win-close" id="btnClose" title="Close to tray">✕</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-header">
+        <div>
+          <h1>Your Claude instances</h1>
+          <p class="subtitle">Each instance has its own profile, session, color, and usage.</p>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btnSettings" title="Settings" type="button">⚙</button>
+          <button class="icon-btn theme-toggle" id="themeToggle" title="Toggle theme" type="button">
+            <span id="themeIcon">☀</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="list-tools">
+        <input id="instanceSearch" class="field-control search-input" type="search" placeholder="Search name, label, tags…" />
+        <div class="health-chip" id="healthChip" title="Profile health">Health · —</div>
+      </div>
+
+      <section class="card instance-card">
+        <div class="table-head">
+          <span>Name</span>
+          <span>Usage</span>
+          <span>Status</span>
+        </div>
+        <div id="instanceList" class="instance-list">
+          <div class="empty-state" id="emptyState">
+            No instances yet. Create one with <strong>+ New instance</strong>
+            or finish the first-run wizard.
+          </div>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <div class="toolbar-actions">
+          <button class="btn btn-ghost" id="btnBackup" type="button">Backup</button>
+          <button class="btn btn-ghost" id="btnHealth" type="button">Health check</button>
+          <button class="btn btn-ghost" id="btnSessions" type="button">Session Manager</button>
+          <button class="btn btn-primary" id="btnNew" type="button">+ New instance</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <span class="backup-meta" id="backupMeta"></span>
+      <div class="footer-right">
+        <button class="btn-link" id="btnCheckUpdate" type="button">Check update</button>
+        <span class="version" id="versionLabel">v1.2.1</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- First-run wizard -->
+  <div class="modal-backdrop hidden" id="wizardModal">
+    <div class="modal" role="dialog">
+      <div class="modal-header">
+        <h2>Welcome to Claude Switcher</h2>
+      </div>
+      <ol class="wizard-steps">
+        <li><strong>Adopt</strong> your current Claude login as the first instance.</li>
+        <li><strong>Add</strong> another account with a fresh sign-in when you need it.</li>
+        <li>Use <strong>▶</strong> or tray / hotkeys (<code>Ctrl+Alt+1..9</code>) to switch.</li>
+      </ol>
+      <label class="field-label" for="wizardName">Name for your current account</label>
+      <input id="wizardName" class="field-control" value="Personal" />
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnWizardSkip" type="button">Skip for now</button>
+        <button class="btn btn-primary" id="btnWizardAdopt" type="button">Adopt current login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create modal -->
+  <div class="modal-backdrop hidden" id="createModal">
+    <div class="modal" role="dialog">
+      <div class="modal-header">
+        <h2 id="createTitle">Create a new instance</h2>
+        <button class="icon-btn modal-close" data-close="createModal" type="button">✕</button>
+      </div>
+      <label class="field-label">Source</label>
+      <select id="createSource" class="field-control">
+        <option value="import">Clone current Claude login</option>
+        <option value="fresh">Fresh sign-in (empty profile)</option>
+      </select>
+      <p class="help" id="createHelp"></p>
+      <label class="field-label" for="createName">Name</label>
+      <input id="createName" class="field-control" type="text" placeholder="Work, Personal…" />
+      <div class="field-label">Color</div>
+      <div class="color-row" id="colorRow"></div>
+      <label class="check-row">
+        <input type="checkbox" id="includeCode" checked />
+        <span>Include Claude Code CLI sessions (~/.claude)</span>
+      </label>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="createModal" type="button">Cancel</button>
+        <button class="btn btn-primary" id="btnCreateSubmit" type="button">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prompt modal -->
+  <div class="modal-backdrop hidden" id="promptModal">
+    <div class="modal modal-sm" role="dialog">
+      <div class="modal-header">
+        <h2 id="promptTitle">Edit</h2>
+        <button class="icon-btn modal-close" data-close="promptModal" type="button">✕</button>
+      </div>
+      <p class="help" id="promptHelp"></p>
+      <input id="promptInput" class="field-control" type="text" />
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="promptModal" type="button">Cancel</button>
+        <button class="btn btn-primary" id="btnPromptOk" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal modal-sm" role="dialog">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Confirm</h2>
+        <button class="icon-btn modal-close" data-close="confirmModal" type="button">✕</button>
+      </div>
+      <p class="help" id="confirmText"></p>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="confirmModal" type="button">Cancel</button>
+        <button class="btn btn-primary" id="btnConfirmOk" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal" role="dialog">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="icon-btn modal-close" data-close="settingsModal" type="button">✕</button>
+      </div>
+      <label class="check-row"><input type="checkbox" id="setStartWindows" /><span>Start with Windows</span></label>
+      <label class="check-row"><input type="checkbox" id="setStartMinimized" /><span>Start minimized to tray</span></label>
+      <label class="check-row"><input type="checkbox" id="setHotkeys" /><span>Enable hotkeys (Ctrl+Alt+1…9)</span></label>
+      <label class="check-row"><input type="checkbox" id="setUsageAlert" checked /><span>Usage alerts (tray toast)</span></label>
+      <label class="field-label" for="setAlertThreshold">Usage alert threshold (%)</label>
+      <input id="setAlertThreshold" class="field-control" type="number" min="50" max="100" value="85" />
+      <label class="check-row"><input type="checkbox" id="setAutoSwitch" /><span>Auto-switch when usage exceeds threshold</span></label>
+      <label class="field-label" for="setThreshold">Auto-switch threshold (%)</label>
+      <input id="setThreshold" class="field-control" type="number" min="50" max="100" value="90" />
+      <label class="check-row"><input type="checkbox" id="setAutoOnlyStopped" checked /><span>Only auto-switch when Claude is stopped (safer)</span></label>
+      <label class="check-row"><input type="checkbox" id="setAutoNotify" checked /><span>Notify on auto-switch / suggestion</span></label>
+      <label class="field-label" for="setBackupSchedule">Scheduled backup</label>
+      <select id="setBackupSchedule" class="field-control">
+        <option value="off">Off</option>
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+      </select>
+      <label class="field-label" for="setBackupKeep">Keep last N backups</label>
+      <input id="setBackupKeep" class="field-control" type="number" min="1" max="30" value="5" />
+      <label class="field-label" for="setUpdateUrl">Update feed URL (Supabase version.json)</label>
+      <input id="setUpdateUrl" class="field-control" type="url" placeholder="https://YOUR_PROJECT.supabase.co/storage/v1/object/public/claude-switcher/version.json" />
+      <p class="help">Public Supabase Storage link only. See SHARE.md — no website needed.</p>
+      <div class="help" id="settingsAbout"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="settingsModal" type="button">Close</button>
+        <button class="btn btn-primary" id="btnSettingsSave" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sessions modal -->
+  <div class="modal-backdrop hidden" id="sessionsModal">
+    <div class="modal modal-wide" role="dialog">
+      <div class="modal-header">
+        <h2>Session Manager</h2>
+        <button class="icon-btn modal-close" data-close="sessionsModal" type="button">✕</button>
+      </div>
+      <div class="notice">
+        <span class="notice-icon">⚠</span>
+        <span>Claude Code transcripts under ~/.claude/projects are already shared. Transfer marks selected sessions for the target account and copies matching files into its inbox.</span>
+      </div>
+      <div class="sessions-controls">
+        <div class="transfer-row">
+          <label>Transfer selected sessions to <span class="req">*</span></label>
+          <select id="transferAccount" class="field-control"></select>
+        </div>
+        <input id="sessionSearch" class="field-control" type="search" placeholder="Search titles or paths…" />
+        <div class="sessions-actions">
+          <button class="btn btn-ghost" type="button" id="btnHideCompacted">🙈 Hide compacted</button>
+          <button class="btn btn-primary" type="button" id="btnTransferSessions">Transfer selected</button>
+        </div>
+      </div>
+      <div class="sessions-table-wrap">
+        <table class="sessions-table">
+          <thead>
+            <tr>
+              <th class="col-check"><input type="checkbox" id="selectAllSessions" /></th>
+              <th>Session</th>
+              <th>Source</th>
+              <th>Account</th>
+              <th>Instance</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="sessionsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu hidden" id="rowMenu">
+    <button type="button" data-act="start">Start / Switch</button>
+    <button type="button" data-act="stop">Stop Claude</button>
+    <button type="button" data-act="cli">Open Claude Code CLI</button>
+    <button type="button" data-act="pin">Pin / Unpin</button>
+    <button type="button" data-act="label">Edit label…</button>
+    <button type="button" data-act="notes">Edit notes / tags…</button>
+    <button type="button" data-act="export">Export this profile…</button>
+    <button type="button" data-act="rename">Rename…</button>
+    <button type="button" data-act="remove" class="danger">Remove</button>
+  </div>
+
+  <!-- Health modal (read-only) -->
+  <div class="modal-backdrop hidden" id="healthModal">
+    <div class="modal modal-sm" role="dialog">
+      <div class="modal-header">
+        <h2>Health check</h2>
+        <button class="icon-btn modal-close" data-close="healthModal" type="button">✕</button>
+      </div>
+      <p class="help">Read-only diagnostics. No automatic fixes are applied.</p>
+      <div id="healthBody" class="health-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="healthModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <div class="loading-popover hidden" id="loadingPopover">
+    <div class="loading-stage">
+      <div class="loading-hero" aria-hidden="true">
+        <svg class="loading-ring" viewBox="0 0 72 72" width="72" height="72">
+          <circle class="ring-track" cx="36" cy="36" r="30" />
+          <circle class="ring-accent" cx="36" cy="36" r="30" />
+        </svg>
+        <img class="loading-logo" src="favicon.png" alt="" width="32" height="32" />
+      </div>
+      <div class="loading-wordmark">Claude Switcher</div>
+      <div class="loading-title" id="busyText">Loading accounts…</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

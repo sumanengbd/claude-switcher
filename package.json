@@ -1,0 +1,62 @@
+{
+  "name": "claude-switcher",
+  "productName": "Claude Switcher",
+  "version": "1.2.1",
+  "private": true,
+  "description": "Claude Switcher — multi-account Claude Desktop profile manager",
+  "main": "main.js",
+  "author": "Claude Switcher",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sumanengbd/claude-switcher.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "pack": "electron-builder --dir",
+    "dist": "node scripts/build-release.js"
+  },
+  "build": {
+    "appId": "com.claudeswitcher.app",
+    "productName": "Claude Switcher",
+    "directories": {
+      "output": "dist/${version}"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "server.js",
+      "ClaudeSwitch.ps1",
+      "lib/**/*",
+      "ui/**/*",
+      "assets/**/*",
+      "update-config.json",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Claude Switcher",
+      "artifactName": "Claude-Switcher-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Claude-Switcher-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  }
+}

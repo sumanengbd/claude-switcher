@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+electron-err.log
+electron-out.log
+.DS_Store
+Thumbs.db
+*.exe
+!assets/**
+.env
+.env.*
+*.local
