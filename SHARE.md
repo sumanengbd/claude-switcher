@@ -32,17 +32,17 @@ git push
 
 Users download from:
 
-`https://github.com/<you>/claude-switcher/releases`
+https://github.com/sumanengbd/claude-switcher/releases
 
 ## 3) In-app Check update
 
 `update-config.json` / Settings → Update feed URL should point at:
 
-`https://raw.githubusercontent.com/<you>/claude-switcher/main/release/version.json`
+`https://raw.githubusercontent.com/sumanengbd/claude-switcher/main/release/version.json`
 
 That JSON’s `downloadUrl` must be the Release asset URL, e.g.:
 
-`https://github.com/<you>/claude-switcher/releases/download/v1.2.1/Claude-Switcher-Setup-1.2.1.exe`
+`https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.1/Claude-Switcher-Setup-1.2.1.exe`
 
 ## 4) New version checklist
 
