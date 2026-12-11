@@ -1,7 +1,7 @@
 {
   "name": "claude-switcher",
   "productName": "Claude Switcher",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "private": true,
   "description": "Claude Switcher — multi-account Claude Desktop profile manager",
   "main": "main.js",
@@ -32,6 +32,9 @@
       "assets/**/*",
       "update-config.json",
       "package.json"
+    ],
+    "asarUnpack": [
+      "ClaudeSwitch.ps1"
     ],
     "electronLanguages": [
       "en-US"

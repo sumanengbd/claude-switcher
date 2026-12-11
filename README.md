@@ -6,7 +6,7 @@ Multi-account manager for Claude Desktop (Windows). Switch profiles, track usage
 
 Latest installer: **[Releases](https://github.com/sumanengbd/claude-switcher/releases)**
 
-Direct (v1.2.2): [Claude-Switcher-Setup-1.2.2.exe](https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.2/Claude-Switcher-Setup-1.2.2.exe)
+Direct (v1.2.3): [Claude-Switcher-Setup-1.2.3.exe](https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.3/Claude-Switcher-Setup-1.2.3.exe)
 
 ## Develop
 

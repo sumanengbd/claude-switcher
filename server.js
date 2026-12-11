@@ -8,15 +8,48 @@ const { URL } = require('url');
 const { getUsageForProfile, readLocalUsageHistory } = require('./lib/chrome-crypt');
 const { readSettings, updateSettings } = require('./lib/settings');
 const { recordUsage, getHistory } = require('./lib/usage-history');
-const { spawnPowerShell, spawnPowerShellSync } = require('./lib/powershell');
+const {
+  spawnPowerShell,
+  spawnPowerShellSync,
+  isInsideAsar,
+  safeSpawnCwd
+} = require('./lib/powershell');
 
 const ROOT = __dirname;
 const UI_ROOT = path.join(ROOT, 'ui');
-const PS1 = path.join(ROOT, 'ClaudeSwitch.ps1');
 const STORE = path.join(process.env.USERPROFILE || '', '.claude-switch');
 const PORT = Number(process.env.CLAUDE_SWITCH_PORT || 47821);
 const HOST = '127.0.0.1';
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
+
+function resolvePs1Path() {
+  const local = path.join(ROOT, 'ClaudeSwitch.ps1');
+  if (!isInsideAsar(local) && fs.existsSync(local)) return local;
+
+  // Packaged: prefer asarUnpack output
+  if (process.resourcesPath) {
+    const unpacked = path.join(process.resourcesPath, 'app.asar.unpacked', 'ClaudeSwitch.ps1');
+    if (fs.existsSync(unpacked)) return unpacked;
+  }
+
+  // Electron can read asar files — copy script to a real path PowerShell can -File
+  const dest = path.join(STORE, 'runtime', 'ClaudeSwitch.ps1');
+  try {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (fs.existsSync(local)) {
+      const src = fs.readFileSync(local);
+      if (!fs.existsSync(dest) || !fs.readFileSync(dest).equals(src)) {
+        fs.writeFileSync(dest, src);
+      }
+      return dest;
+    }
+  } catch (_) {}
+
+  return local;
+}
+
+const PS1 = resolvePs1Path();
+const PS_CWD = safeSpawnCwd(path.dirname(PS1));
 
 // Lean backup allowlist — keeps login/meta, avoids caches and long-path session trees.
 const BACKUP_DESKTOP_DIRS = [
@@ -82,7 +115,16 @@ function runPs(action, extraArgs = []) {
       action,
       ...extraArgs
     ];
-    const child = spawnPowerShell(args, { cwd: ROOT });
+    const child = spawnPowerShell(args, {
+      cwd: PS_CWD,
+      onSpawnError: (err) => {
+        resolve({
+          ok: false,
+          error: `Failed to start PowerShell: ${err.message || err}`,
+          code: -1
+        });
+      }
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => { stdout += d.toString('utf8'); });
