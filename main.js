@@ -14,6 +14,26 @@ const {
   globalShortcut
 } = require('electron');
 
+// Packaged Electron apps can launch with a stripped PATH; ensure System32 + PowerShell are findable.
+(function ensureWindowsPath() {
+  if (process.platform !== 'win32') return;
+  const root = process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows';
+  const needed = [
+    path.join(root, 'System32'),
+    path.join(root, 'System32', 'WindowsPowerShell', 'v1.0'),
+    path.join(root, 'System32', 'Wbem')
+  ];
+  const parts = String(process.env.PATH || '')
+    .split(';')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const lower = new Set(parts.map((p) => p.toLowerCase()));
+  for (const dir of needed) {
+    if (!lower.has(dir.toLowerCase())) parts.unshift(dir);
+  }
+  process.env.PATH = parts.join(';');
+})();
+
 process.env.CLAUDE_SWITCH_NO_OPEN = '1';
 process.env.CLAUDE_SWITCH_PORT = process.env.CLAUDE_SWITCH_PORT || '47821';
 

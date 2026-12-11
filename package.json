@@ -1,7 +1,7 @@
 {
   "name": "claude-switcher",
   "productName": "Claude Switcher",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "Claude Switcher — multi-account Claude Desktop profile manager",
   "main": "main.js",
@@ -49,6 +49,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Claude Switcher",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "artifactName": "Claude-Switcher-Setup-${version}.${ext}"
     },
     "portable": {

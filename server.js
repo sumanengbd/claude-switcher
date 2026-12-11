@@ -3,11 +3,12 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const { spawn } = require('child_process');
 const { URL } = require('url');
 const { getUsageForProfile, readLocalUsageHistory } = require('./lib/chrome-crypt');
 const { readSettings, updateSettings } = require('./lib/settings');
 const { recordUsage, getHistory } = require('./lib/usage-history');
+const { spawnPowerShell, spawnPowerShellSync } = require('./lib/powershell');
 
 const ROOT = __dirname;
 const UI_ROOT = path.join(ROOT, 'ui');
@@ -15,7 +16,7 @@ const PS1 = path.join(ROOT, 'ClaudeSwitch.ps1');
 const STORE = path.join(process.env.USERPROFILE || '', '.claude-switch');
 const PORT = Number(process.env.CLAUDE_SWITCH_PORT || 47821);
 const HOST = '127.0.0.1';
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 
 // Lean backup allowlist — keeps login/meta, avoids caches and long-path session trees.
 const BACKUP_DESKTOP_DIRS = [
@@ -81,7 +82,7 @@ function runPs(action, extraArgs = []) {
       action,
       ...extraArgs
     ];
-    const child = spawn('powershell.exe', args, { windowsHide: true, cwd: ROOT });
+    const child = spawnPowerShell(args, { cwd: ROOT });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => { stdout += d.toString('utf8'); });
@@ -373,14 +374,13 @@ function copyPathSafe(src, dest) {
 
 function zipStage(stageDir, destZip) {
   if (fs.existsSync(destZip)) fs.unlinkSync(destZip);
-  const r = spawnSync(
-    'powershell.exe',
+  const r = spawnPowerShellSync(
     [
       '-NoProfile',
       '-Command',
       `$ErrorActionPreference='Stop'; Compress-Archive -Path '${stageDir.replace(/'/g, "''")}\\*' -DestinationPath '${destZip.replace(/'/g, "''")}' -Force`
     ],
-    { encoding: 'utf8', windowsHide: true, timeout: 120_000 }
+    { timeout: 120_000 }
   );
   if (r.status !== 0) {
     throw new Error((r.stderr || r.stdout || 'Zip failed').trim());
@@ -511,8 +511,7 @@ Write-Host "Claude Switcher → profile ${profileName}" -ForegroundColor Cyan
 Write-Host "CLAUDE_CONFIG_DIR=$env:CLAUDE_CONFIG_DIR"
 & '${String(claudeCmd).replace(/'/g, "''")}'
 `;
-  spawn(
-    'powershell.exe',
+  spawnPowerShell(
     ['-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps],
     { windowsHide: false, detached: true, stdio: 'ignore' }
   ).unref();

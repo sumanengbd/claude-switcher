@@ -1,7 +1,7 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "name": "Claude Switcher",
-  "notes": "Check update from the app footer. Lean backups, health check, usage alerts.",
-  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.1/Claude-Switcher-Setup-1.2.1.exe",
-  "publishedAt": "2026-12-10T19:10:00.000Z"
+  "notes": "Fix PowerShell launch crash (ENOENT) and restore proper app icons on desktop/taskbar shortcuts.",
+  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.2/Claude-Switcher-Setup-1.2.2.exe",
+  "publishedAt": "2026-12-11T10:50:00.000Z"
 }
