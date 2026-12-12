@@ -2,6 +2,10 @@
 
 Multi-account manager for Claude Desktop. Switch profiles, track usage, lean backups, and check for updates from GitHub Releases.
 
+[![Watch the Claude Switcher demo](https://img.youtube.com/vi/xgNLRF_CWqw/maxresdefault.jpg)](https://youtu.be/xgNLRF_CWqw)
+
+▶ **[Watch the 96-second demo](https://youtu.be/xgNLRF_CWqw)** — every Claude account, one click away. No sign-out.
+
 ## Download
 
 All installers are on **[Releases](https://github.com/sumanengbd/claude-switcher/releases/latest)**.
