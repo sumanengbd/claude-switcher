@@ -439,9 +439,37 @@
     state.menuProfile = name;
     const rect = anchor.getBoundingClientRect();
     const menu = $('rowMenu');
+    const pad = 8;
+    // Measure while visible but off-screen so height is accurate.
+    menu.style.visibility = 'hidden';
+    menu.style.maxHeight = '';
     menu.classList.remove('hidden');
-    menu.style.left = `${Math.min(window.innerWidth - 220, rect.left)}px`;
-    menu.style.top = `${rect.bottom + 6}px`;
+    const menuWidth = Math.max(menu.offsetWidth || 220, 200);
+    const menuHeight = menu.offsetHeight || 0;
+    const spaceBelow = window.innerHeight - rect.bottom - pad;
+    const spaceAbove = rect.top - pad;
+    let top;
+    let maxHeight = '';
+    if (menuHeight <= spaceBelow) {
+      top = rect.bottom + 6;
+    } else if (menuHeight <= spaceAbove) {
+      top = rect.top - menuHeight - 6;
+    } else if (spaceBelow >= spaceAbove) {
+      top = rect.bottom + 6;
+      maxHeight = `${Math.max(120, spaceBelow - 6)}px`;
+    } else {
+      maxHeight = `${Math.max(120, spaceAbove - 6)}px`;
+      top = Math.max(pad, rect.top - (parseFloat(maxHeight) || spaceAbove) - 6);
+    }
+    top = Math.max(pad, Math.min(top, window.innerHeight - pad - 40));
+    const left = Math.min(
+      Math.max(pad, rect.right - menuWidth),
+      window.innerWidth - menuWidth - pad
+    );
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.style.maxHeight = maxHeight;
+    menu.style.visibility = '';
   }
 
   function maybeShowWizard() {

@@ -985,13 +985,19 @@ html[data-theme="light"] .color-choice.selected {
 
 .menu {
   position: fixed;
-  z-index: 60;
-  min-width: 170px;
+  z-index: 80;
+  min-width: 200px;
+  max-width: min(280px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--menu-bg);
   border: 1px solid var(--card-border);
   border-radius: 10px;
   box-shadow: var(--shadow);
   padding: 6px;
+  -webkit-overflow-scrolling: touch;
 }
 .menu button {
   width: 100%;
