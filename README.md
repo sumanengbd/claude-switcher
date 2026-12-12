@@ -6,7 +6,7 @@ Multi-account manager for Claude Desktop (Windows). Switch profiles, track usage
 
 Latest installer: **[Releases](https://github.com/sumanengbd/claude-switcher/releases)**
 
-Direct (v1.2.7): [Claude-Switcher-Setup-1.2.7.exe](https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.7/Claude-Switcher-Setup-1.2.7.exe)
+Direct (v1.2.8): [Claude-Switcher-Setup-1.2.8.exe](https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.8/Claude-Switcher-Setup-1.2.8.exe)
 
 ## Develop
 
@@ -19,7 +19,7 @@ npm start
 
 ```powershell
 npm run dist
-gh release create v1.2.7 dist\1.2.7\upload\Claude-Switcher-Setup-1.2.7.exe --title "v1.2.7" --notes "Release notes"
+gh release create v1.2.8 dist\1.2.8\upload\Claude-Switcher-Setup-1.2.8.exe --title "v1.2.8" --notes "Release notes"
 ```
 
 See [SHARE.md](SHARE.md) for the full release checklist.

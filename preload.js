@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('claudeSwitcher', {
   applyHotkeys: () => ipcRenderer.invoke('settings:applyHotkeys'),
   refreshTray: () => ipcRenderer.invoke('settings:refreshTray'),
   openPath: (p) => ipcRenderer.invoke('shell:openPath', p),
-  openZipDialog: () => ipcRenderer.invoke('dialog:openZip'),
+  openZipDialog: (opts) => ipcRenderer.invoke('dialog:openZip', opts || {}),
   openDirectoryDialog: (opts) => ipcRenderer.invoke('dialog:openDirectory', opts || {}),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadInstallUpdate: (url) => ipcRenderer.invoke('update:downloadInstall', url),

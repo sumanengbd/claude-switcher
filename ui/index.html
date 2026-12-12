@@ -105,13 +105,22 @@
       <select id="createSource" class="field-control">
         <option value="import">Clone current Claude login</option>
         <option value="fresh">Fresh sign-in (empty profile)</option>
+        <option value="zip">From backup / share pack (.zip)</option>
       </select>
       <p class="help" id="createHelp"></p>
+      <div id="createZipBlock" class="hidden">
+        <label class="field-label" for="createZipPath">Backup or share pack zip</label>
+        <div class="path-row">
+          <input id="createZipPath" class="field-control" type="text" readonly placeholder="Choose a .zip from this PC or another laptop…" />
+          <button class="btn btn-ghost" type="button" id="btnPickCreateZip">Browse…</button>
+        </div>
+        <p class="help">Works with Claude Switcher profile backups and Export share pack zips from another PC.</p>
+      </div>
       <label class="field-label" for="createName">Name</label>
       <input id="createName" class="field-control" type="text" placeholder="Work, Personal…" />
       <div class="field-label">Color</div>
       <div class="color-row" id="colorRow"></div>
-      <label class="check-row">
+      <label class="check-row" id="includeCodeRow">
         <input type="checkbox" id="includeCode" checked />
         <span>Include Claude Code CLI sessions (~/.claude)</span>
       </label>

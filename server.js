@@ -943,17 +943,54 @@ async function handleApi(req, res, pathname) {
     }
 
     if (pathname === '/api/create') {
-      const args = [
-        '-Name', String(body.name || ''),
-        '-Source', body.source === 'import' ? 'import' : 'fresh'
-      ];
+      const name = String(body.name || '').trim();
+      const fromZip = body.fromZip ? String(body.fromZip).trim() : '';
+      const source =
+        fromZip || body.source === 'zip' ? 'fresh' : body.source === 'import' ? 'import' : 'fresh';
+      const args = ['-Name', name, '-Source', source];
       if (body.color) args.push('-Color', String(body.color));
-      if (body.includeCode) args.push('-IncludeCode');
-      if (body.noLaunch) args.push('-NoLaunch');
+      if (body.includeCode && !fromZip) args.push('-IncludeCode');
+      // Creating from a zip: build empty shell first, then restore login data into it.
+      if (fromZip || body.noLaunch) args.push('-NoLaunch');
       args.push('-Force');
       const result = await runPs('add', args);
       usageCache.clear();
-      return sendJson(res, result.ok ? 200 : 400, result.ok ? result.data : { error: result.error });
+      if (!result.ok) {
+        return sendJson(res, 400, { error: result.error });
+      }
+
+      if (fromZip) {
+        try {
+          const imported = importBackupZip(fromZip, { restore: true, profileName: name });
+          const restored = await restoreBackup({
+            file: imported.item.name,
+            targetProfile: name,
+            requireStopped: true
+          });
+          // Activate the restored profile so the user can work immediately.
+          const switched = await runPs('switch', ['-Name', name, '-Force']);
+          usageCache.delete(name);
+          return sendJson(res, 200, {
+            ...result.data,
+            fromZip: true,
+            imported: imported.item,
+            restored: restored.restored,
+            switched: !!switched.ok,
+            switchError: switched.ok ? null : switched.error,
+            note: switched.ok
+              ? `Created “${name}” from zip and switched to it.`
+              : `Created “${name}” from zip. Switch manually if Claude did not open.`
+          });
+        } catch (err) {
+          return sendJson(res, 500, {
+            error: `Profile “${name}” was created empty, but restore failed: ${err.message}`,
+            created: true,
+            name
+          });
+        }
+      }
+
+      return sendJson(res, 200, result.data);
     }
 
     if (pathname === '/api/adopt') {
@@ -1147,7 +1184,7 @@ function openAppWindow(appUrl) {
   if (edge) {
     spawn(
       edge,
-      [`--user-data-dir=${profileDir}`, `--app=${appUrl}`, '--window-size=960,740'],
+      [`--user-data-dir=${profileDir}`, `--app=${appUrl}`, '--window-size=920,760'],
       { stdio: 'ignore', windowsHide: false, detached: true }
     ).unref();
     return;

@@ -326,10 +326,10 @@ function startBackupScheduler() {
 function createWindow() {
   const settings = readSettings();
   mainWindow = new BrowserWindow({
-    width: 780,
-    height: 620,
-    minWidth: 680,
-    minHeight: 520,
+    width: 920,
+    height: 760,
+    minWidth: 780,
+    minHeight: 640,
     title: APP_NAME,
     icon: getIcon(),
     show: false,
@@ -399,10 +399,10 @@ function wireIpc() {
     return true;
   });
   ipcMain.handle('shell:openPath', (_e, target) => shell.openPath(String(target || '')));
-  ipcMain.handle('dialog:openZip', async () => {
+  ipcMain.handle('dialog:openZip', async (_e, opts = {}) => {
     const result = await dialog.showOpenDialog(mainWindow || undefined, {
-      title: 'Import backup zip',
-      filters: [{ name: 'Backup zip', extensions: ['zip'] }],
+      title: opts.title || 'Import backup zip',
+      filters: [{ name: 'Backup / share pack zip', extensions: ['zip'] }],
       properties: ['openFile']
     });
     if (result.canceled || !result.filePaths || !result.filePaths[0]) return null;

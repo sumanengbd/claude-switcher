@@ -986,8 +986,8 @@ html[data-theme="light"] .color-choice.selected {
 .menu {
   position: fixed;
   z-index: 80;
-  min-width: 200px;
-  max-width: min(280px, calc(100vw - 16px));
+  min-width: 220px;
+  max-width: min(300px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
   overflow-x: hidden;
   overflow-y: auto;
@@ -998,6 +998,26 @@ html[data-theme="light"] .color-choice.selected {
   box-shadow: var(--shadow);
   padding: 6px;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
+}
+.menu::-webkit-scrollbar {
+  width: 8px;
+}
+.menu::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+.menu::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.menu::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 .menu button {
   width: 100%;
@@ -1008,7 +1028,7 @@ html[data-theme="light"] .color-choice.selected {
   border: 0;
   background: transparent;
   color: var(--text);
-  padding: 9px 10px;
+  padding: 10px 12px;
   border-radius: 7px;
   font-size: 13px;
 }

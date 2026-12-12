@@ -91,11 +91,22 @@
 
   function updateCreateHelp() {
     const source = $('createSource').value;
-    $('createHelp').textContent =
-      source === 'import'
-        ? 'Clones your currently logged-in Claude Desktop data into this new instance (same account copy).'
-        : 'Creates an empty profile and opens Claude so you can sign in with another account.';
-    $('btnCreateSubmit').textContent = source === 'import' ? 'Clone' : 'Create';
+    const zipMode = source === 'zip';
+    $('createZipBlock').classList.toggle('hidden', !zipMode);
+    $('includeCodeRow').classList.toggle('hidden', zipMode);
+    if (source === 'import') {
+      $('createHelp').textContent =
+        'Clones your currently logged-in Claude Desktop data into this new instance (same account copy).';
+      $('btnCreateSubmit').textContent = 'Clone';
+    } else if (zipMode) {
+      $('createHelp').textContent =
+        'Creates this instance from a backup or share-pack zip (this PC or another laptop), restores login data into it, then switches so you can keep working. Stop Claude first if it is running.';
+      $('btnCreateSubmit').textContent = 'Create from zip';
+    } else {
+      $('createHelp').textContent =
+        'Creates an empty profile and opens Claude so you can sign in with another account.';
+      $('btnCreateSubmit').textContent = 'Create';
+    }
   }
 
   function sparkline(history) {
@@ -618,9 +629,21 @@
   $('btnNew').addEventListener('click', () => {
     $('createTitle').textContent = 'Create a new instance';
     $('createSource').value = 'fresh';
+    $('createZipPath').value = '';
     updateCreateHelp();
     renderColorPicker();
     openModal('createModal');
+  });
+
+  $('btnPickCreateZip').addEventListener('click', async () => {
+    if (!window.claudeSwitcher?.openZipDialog) {
+      toast('Zip picker works in the desktop app.');
+      return;
+    }
+    const zipPath = await window.claudeSwitcher.openZipDialog({
+      title: 'Choose backup or share pack zip'
+    });
+    if (zipPath) $('createZipPath').value = zipPath;
   });
 
   $('instanceSearch').addEventListener('input', () => {
@@ -661,21 +684,32 @@
   $('btnCreateSubmit').addEventListener('click', async () => {
     const name = ($('createName').value || '').trim();
     if (!name) return toast('Enter a name');
+    const source = $('createSource').value;
+    const fromZip = source === 'zip' ? ($('createZipPath').value || '').trim() : '';
+    if (source === 'zip' && !fromZip) return toast('Choose a backup or share pack .zip');
     await withBusy(async () => {
-      await api('/api/create', {
+      const res = await api('/api/create', {
         method: 'POST',
         body: JSON.stringify({
           name,
-          source: $('createSource').value,
+          source,
+          fromZip: fromZip || undefined,
           color: state.selectedColor,
           includeCode: $('includeCode').checked
         })
       });
       closeModal('createModal');
       $('createName').value = '';
-      toast('Instance created');
+      $('createZipPath').value = '';
+      toast(
+        fromZip
+          ? res.switched
+            ? `Created “${name}” from zip and switched`
+            : `Created “${name}” from zip`
+          : 'Instance created'
+      );
       await refreshStatus(true);
-    }, 'Creating instance…');
+    }, fromZip ? 'Creating from zip…' : 'Creating instance…');
   });
 
   $('btnWizardAdopt').addEventListener('click', async () => {
