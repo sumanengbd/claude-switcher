@@ -54,4 +54,12 @@ Feed:
 4. Commit + push updated `release/version.json`
 5. Friends click **Check update** → Download & install
 
-Profiles stay on each PC under `%USERPROFILE%\.claude-switch`.
+Profiles stay under `~/.claude-switch` (Windows: `%USERPROFILE%\.claude-switch`).
+
+## macOS
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Mac `.dmg` on GitHub’s macOS runners and attaches it to the Release (unsigned — first open via right-click → Open).
+
+Locally on a Mac: `npm run dist:mac`
+
+Claude data path on Mac: `~/Library/Application Support/Claude`.

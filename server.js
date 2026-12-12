@@ -14,12 +14,15 @@ const {
   isInsideAsar,
   safeSpawnCwd
 } = require('./lib/powershell');
+const { storeRoot } = require('./lib/paths');
+const claudeEngine = require('./lib/claude-engine');
 
 const ROOT = __dirname;
 const UI_ROOT = path.join(ROOT, 'ui');
-const STORE = path.join(process.env.USERPROFILE || '', '.claude-switch');
+const STORE = storeRoot();
 const PORT = Number(process.env.CLAUDE_SWITCH_PORT || 47821);
 const HOST = '127.0.0.1';
+const USE_NODE_ENGINE = process.platform !== 'win32';
 const APP_VERSION = (() => {
   try {
     return String(require(path.join(ROOT, 'package.json')).version || '').trim() || '0.0.0';
@@ -110,6 +113,9 @@ function readBody(req) {
 }
 
 function runPs(action, extraArgs = []) {
+  if (USE_NODE_ENGINE) {
+    return claudeEngine.runAction(action, extraArgs);
+  }
   return new Promise((resolve) => {
     const args = [
       '-NoProfile',

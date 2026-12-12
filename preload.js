@@ -26,5 +26,6 @@ contextBridge.exposeInMainWorld('claudeSwitcher', {
     ipcRenderer.on('status:refresh', handler);
     return () => ipcRenderer.removeListener('status:refresh', handler);
   },
-  isDesktop: true
+  isDesktop: true,
+  platform: process.platform
 });

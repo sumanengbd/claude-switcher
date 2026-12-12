@@ -107,6 +107,9 @@ button { cursor: pointer; }
   flex: 0 0 auto;
 }
 .titlebar-right,
+body.is-mac .window-controls { display: none; }
+body.is-mac .titlebar { padding-left: 78px; }
+
 .window-controls,
 .win-btn,
 .theme-toggle,

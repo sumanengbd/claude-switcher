@@ -1,0 +1,127 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build (e.g. v1.2.9). Leave empty to use package.json version.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Build Windows
+        run: npm run dist:win
+      - name: Collect Windows artifacts
+        shell: bash
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p dist/upload
+          cp "dist/${VER}/Claude-Switcher-Setup-${VER}.exe" dist/upload/ || true
+          ls -la "dist/${VER}" || true
+          ls -la dist/upload || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: dist/upload/*.exe
+          if-no-files-found: error
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Build macOS
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:mac
+      - name: Collect macOS artifacts
+        shell: bash
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          mkdir -p dist/upload
+          cp dist/${VER}/*.dmg dist/upload/ 2>/dev/null || true
+          cp dist/${VER}/*.zip dist/upload/ 2>/dev/null || true
+          # Fallback if electron-builder used a different layout
+          find dist -type f \( -name '*.dmg' -o -name '*mac*.zip' \) -exec cp {} dist/upload/ \;
+          ls -la dist/upload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-app
+          path: |
+            dist/upload/*.dmg
+            dist/upload/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Resolve tag
+        id: meta
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${VER}"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Flatten artifacts
+        run: |
+          mkdir -p release-files
+          find artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' \) -exec cp {} release-files/ \;
+          ls -la release-files
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          VER="${{ steps.meta.outputs.version }}"
+          NOTES=$(cat <<EOF
+          ## Claude Switcher v${VER}
+
+          ### Windows
+          - \`Claude-Switcher-Setup-${VER}.exe\` — full installer
+
+          ### macOS
+          - \`Claude-Switcher-${VER}-mac.dmg\` — drag to Applications (unsigned; right-click → Open the first time)
+          - Zip build included for sideload
+
+          Profiles stay in \`~/.claude-switch\`.
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-files/* --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" release-files/* --title "$TAG" --notes "$NOTES"
+          fi

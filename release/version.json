@@ -1,7 +1,7 @@
 {
-  "version": "1.2.8",
+  "version": "1.2.9",
   "name": "Claude Switcher",
-  "notes": "Create instance from backup/share-pack zip; larger window (920×760); nicer ⋯ menu scrollbar.",
-  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.8/Claude-Switcher-Setup-1.2.8.exe",
-  "publishedAt": "2026-12-12T07:00:48.178Z"
+  "notes": "macOS support (Node engine + DMG via GitHub Actions). Windows Setup still primary.",
+  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.9/Claude-Switcher-Setup-1.2.9.exe",
+  "publishedAt": "2026-12-12T07:15:00.000Z"
 }

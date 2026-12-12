@@ -1,7 +1,7 @@
 {
   "name": "claude-switcher",
   "productName": "Claude Switcher",
-  "version": "1.2.8",
+  "version": "1.2.9",
   "private": true,
   "description": "Claude Switcher — multi-account Claude Desktop profile manager",
   "main": "main.js",
@@ -14,7 +14,9 @@
     "start": "electron .",
     "server": "node server.js",
     "pack": "electron-builder --dir",
-    "dist": "node scripts/build-release.js"
+    "dist": "node scripts/build-release.js",
+    "dist:mac": "electron-builder --mac dmg zip",
+    "dist:win": "electron-builder --win nsis portable"
   },
   "build": {
     "appId": "com.claudeswitcher.app",
@@ -45,6 +47,18 @@
         "nsis",
         "portable"
       ]
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "Claude-Switcher-${version}-mac.${ext}",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null
     },
     "nsis": {
       "oneClick": false,

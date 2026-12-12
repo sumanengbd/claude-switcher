@@ -171,7 +171,8 @@ async function refreshTrayMenu() {
 function updateTrayBadge(active) {
   if (!tray) return;
   const settings = readSettings();
-  if (!settings.trayUsageBadge) {
+  // Tray % badge uses Windows GDI+ via PowerShell; keep default icon on macOS/Linux.
+  if (process.platform !== 'win32' || !settings.trayUsageBadge) {
     tray.setImage(getTrayIcon());
     return;
   }
@@ -325,6 +326,7 @@ function startBackupScheduler() {
 
 function createWindow() {
   const settings = readSettings();
+  const isMac = process.platform === 'darwin';
   mainWindow = new BrowserWindow({
     width: 920,
     height: 760,
@@ -335,7 +337,9 @@ function createWindow() {
     show: false,
     backgroundColor: '#1a1a1a',
     autoHideMenuBar: true,
-    frame: false,
+    frame: isMac ? true : false,
+    titleBarStyle: isMac ? 'hiddenInset' : undefined,
+    trafficLightPosition: isMac ? { x: 12, y: 12 } : undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

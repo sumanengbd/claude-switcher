@@ -1211,9 +1211,13 @@
   const desktop = window.claudeSwitcher;
   if (desktop && desktop.isDesktop) {
     document.body.classList.add('is-desktop');
-    $('btnMin').addEventListener('click', () => desktop.minimize());
-    $('btnMax').addEventListener('click', () => desktop.maximize());
-    $('btnClose').addEventListener('click', () => desktop.close());
+    if (desktop.platform === 'darwin') {
+      document.body.classList.add('is-mac');
+    } else {
+      $('btnMin').addEventListener('click', () => desktop.minimize());
+      $('btnMax').addEventListener('click', () => desktop.maximize());
+      $('btnClose').addEventListener('click', () => desktop.close());
+    }
     if (desktop.onRefresh) desktop.onRefresh(() => refreshStatus(true).catch(() => {}));
   }
 
