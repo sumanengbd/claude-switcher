@@ -36,13 +36,15 @@ https://github.com/sumanengbd/claude-switcher/releases
 
 ## 3) In-app Check update
 
-`update-config.json` / Settings → Update feed URL should point at:
+Updates use **GitHub only** (bundled `update-config.json`). Do not use Supabase — the Setup exe is ~80MB and exceeds the free 50MB Storage limit. Legacy Supabase URLs in Settings are ignored automatically.
+
+Feed:
 
 `https://raw.githubusercontent.com/sumanengbd/claude-switcher/main/release/version.json`
 
-That JSON’s `downloadUrl` must be the Release asset URL, e.g.:
+`downloadUrl` must be the Release asset, e.g.:
 
-`https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.1/Claude-Switcher-Setup-1.2.1.exe`
+`https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.5/Claude-Switcher-Setup-1.2.5.exe`
 
 ## 4) New version checklist
 

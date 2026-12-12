@@ -20,7 +20,7 @@ const UI_ROOT = path.join(ROOT, 'ui');
 const STORE = path.join(process.env.USERPROFILE || '', '.claude-switch');
 const PORT = Number(process.env.CLAUDE_SWITCH_PORT || 47821);
 const HOST = '127.0.0.1';
-const APP_VERSION = '1.2.4';
+const APP_VERSION = '1.2.5';
 
 function resolvePs1Path() {
   const local = path.join(ROOT, 'ClaudeSwitch.ps1');
@@ -886,7 +886,7 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 200, {
         version: APP_VERSION,
         name: 'Claude Switcher',
-        updateHint: 'Use Check update in the footer (desktop app) with your Supabase version.json URL.'
+        updateHint: 'Use Check update in the footer — feeds from GitHub Releases automatically.'
       });
     }
 

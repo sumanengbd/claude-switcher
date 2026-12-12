@@ -1,7 +1,7 @@
 {
   "name": "claude-switcher",
   "productName": "Claude Switcher",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "private": true,
   "description": "Claude Switcher — multi-account Claude Desktop profile manager",
   "main": "main.js",

@@ -69,7 +69,7 @@
       <span class="backup-meta" id="backupMeta"></span>
       <div class="footer-right">
         <button class="btn-link" id="btnCheckUpdate" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18 4v4h-4"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M6 20v-4h4"/></svg></span>Check update</button>
-        <span class="version" id="versionLabel">v1.2.4</span>
+        <span class="version" id="versionLabel">v1.2.5</span>
       </div>
     </footer>
   </div>
@@ -187,9 +187,7 @@
         <button class="btn btn-ghost" type="button" id="btnPickCloudDir">Browse…</button>
       </div>
       <p class="help">New backups (and share packs) are copied here. Point at OneDrive, Google Drive, or any synced folder.</p>
-      <label class="field-label" for="setUpdateUrl">Update feed URL (Supabase version.json)</label>
-      <input id="setUpdateUrl" class="field-control" type="url" placeholder="https://YOUR_PROJECT.supabase.co/storage/v1/object/public/claude-switcher/version.json" />
-      <p class="help">Public Supabase Storage link only. See SHARE.md — no website needed.</p>
+      <p class="help">Updates come from <strong>GitHub Releases</strong> automatically (Check update in the footer). Supabase is not used — the installer is ~80MB and exceeds Supabase’s free 50MB limit.</p>
       <div class="help" id="settingsAbout"></div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="settingsModal" type="button">Close</button>

@@ -1,7 +1,7 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5",
   "name": "Claude Switcher",
-  "notes": "Weekly usage report, tray 5h% badge (taskbar), export share pack (zip+README), optional OneDrive/Google Drive backup folder sync.",
-  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.4/Claude-Switcher-Setup-1.2.4.exe",
-  "publishedAt": "2026-12-12T06:17:47.933Z"
+  "notes": "Fix Check update: ignore legacy Supabase feed (stuck at old versions). Updates use GitHub Releases only (~80MB installer exceeds Supabase free 50MB limit).",
+  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.5/Claude-Switcher-Setup-1.2.5.exe",
+  "publishedAt": "2026-12-12T06:29:11.306Z"
 }

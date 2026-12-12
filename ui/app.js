@@ -457,7 +457,6 @@
     $('setBackupSchedule').value = s.backupSchedule || 'off';
     $('setBackupKeep').value = s.backupKeep || 5;
     $('setBackupCloudDir').value = s.backupCloudDir || '';
-    $('setUpdateUrl').value = s.updateManifestUrl || '';
     const ver = window.claudeSwitcher?.getVersion
       ? await window.claudeSwitcher.getVersion()
       : (state.status && state.status.Version) || '1.2.1';
@@ -491,8 +490,7 @@
         autoSwitchNotify: $('setAutoNotify').checked,
         backupSchedule: $('setBackupSchedule').value || 'off',
         backupKeep: Number($('setBackupKeep').value || 5),
-        backupCloudDir: ($('setBackupCloudDir').value || '').trim(),
-        updateManifestUrl: ($('setUpdateUrl').value || '').trim()
+        backupCloudDir: ($('setBackupCloudDir').value || '').trim()
       };
       await api('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
       if (window.claudeSwitcher?.applyStartup) {
