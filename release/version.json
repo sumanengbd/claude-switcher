@@ -1,7 +1,7 @@
 {
   "version": "1.2.9",
   "name": "Claude Switcher",
-  "notes": "macOS support (Node engine + DMG via GitHub Actions). Windows Setup still primary.",
+  "notes": "Claude Switcher v1.2.9",
   "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.9/Claude-Switcher-Setup-1.2.9.exe",
-  "publishedAt": "2026-12-12T07:15:00.000Z"
+  "publishedAt": "2026-12-12T07:17:44.589Z"
 }
