@@ -385,7 +385,7 @@ function wireIpc() {
   });
   ipcMain.handle('window:close', () => mainWindow && mainWindow.close());
   ipcMain.handle('app:getName', () => APP_NAME);
-  ipcMain.handle('app:getVersion', () => APP_VERSION);
+  ipcMain.handle('app:getVersion', () => app.getVersion() || APP_VERSION);
   ipcMain.handle('settings:applyStartup', (_e, enabled) => {
     applyStartupSetting(!!enabled);
     return true;
@@ -419,7 +419,7 @@ function wireIpc() {
 
   ipcMain.handle('update:check', async () => {
     try {
-      return await checkForUpdate(APP_VERSION, __dirname);
+      return await checkForUpdate(app.getVersion() || APP_VERSION, __dirname);
     } catch (err) {
       return { ok: false, configured: true, error: err.message || String(err) };
     }
@@ -429,7 +429,7 @@ function wireIpc() {
     const url = String(downloadUrl || '');
     if (!url) throw new Error('Missing download URL');
     // Re-check against current feed so a stale UI cannot point at a random host.
-    const check = await checkForUpdate(APP_VERSION, __dirname);
+    const check = await checkForUpdate(app.getVersion() || APP_VERSION, __dirname);
     if (!check.ok || !check.updateAvailable) {
       throw new Error(check.error || 'No update available');
     }

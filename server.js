@@ -20,7 +20,13 @@ const UI_ROOT = path.join(ROOT, 'ui');
 const STORE = path.join(process.env.USERPROFILE || '', '.claude-switch');
 const PORT = Number(process.env.CLAUDE_SWITCH_PORT || 47821);
 const HOST = '127.0.0.1';
-const APP_VERSION = '1.2.5';
+const APP_VERSION = (() => {
+  try {
+    return String(require(path.join(ROOT, 'package.json')).version || '').trim() || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+})();
 
 function resolvePs1Path() {
   const local = path.join(ROOT, 'ClaudeSwitch.ps1');

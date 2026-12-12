@@ -737,7 +737,7 @@ function Get-StatusObject {
         ClaudeRunning    = $running
         Profiles         = @($profiles)
         StoreRoot        = $Script:StoreRoot
-        Version          = '1.2.1'
+        Version          = $null
     }
 }
 

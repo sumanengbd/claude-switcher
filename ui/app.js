@@ -376,10 +376,22 @@
     });
   }
 
+  async function setVersionLabel(preferred) {
+    let ver = preferred;
+    if (window.claudeSwitcher?.getVersion) {
+      try {
+        const fromApp = await window.claudeSwitcher.getVersion();
+        if (fromApp) ver = fromApp;
+      } catch (_) {}
+    }
+    if (!ver && state.status && state.status.Version) ver = state.status.Version;
+    $('versionLabel').textContent = ver ? `v${String(ver).replace(/^v/i, '')}` : '';
+  }
+
   async function refreshStatus(force = false) {
     const data = await api('/api/status' + (force ? '?force=1' : ''));
     state.status = data;
-    $('versionLabel').textContent = `v${data.Version || '1.2.1'}`;
+    await setVersionLabel(data.Version);
     updateHealthChip(data.HealthSummary);
     formatBackupMeta(data.Settings);
     renderInstances();
@@ -457,11 +469,14 @@
     $('setBackupSchedule').value = s.backupSchedule || 'off';
     $('setBackupKeep').value = s.backupKeep || 5;
     $('setBackupCloudDir').value = s.backupCloudDir || '';
-    const ver = window.claudeSwitcher?.getVersion
-      ? await window.claudeSwitcher.getVersion()
-      : (state.status && state.status.Version) || '1.2.1';
+    let ver = (state.status && state.status.Version) || '';
+    if (window.claudeSwitcher?.getVersion) {
+      try {
+        ver = (await window.claudeSwitcher.getVersion()) || ver;
+      } catch (_) {}
+    }
     const last = s.lastBackupAt ? new Date(s.lastBackupAt).toLocaleString() : 'never';
-    $('settingsAbout').textContent = `Claude Switcher v${ver} · Unofficial · Last backup: ${last}`;
+    $('settingsAbout').textContent = `Claude Switcher v${String(ver).replace(/^v/i, '') || '?'} · Unofficial · Last backup: ${last}`;
   }
 
   // Events
@@ -1143,6 +1158,7 @@
   applyTheme(localStorage.getItem('cs-theme') === 'light' ? 'light' : 'dark');
   renderColorPicker();
   updateCreateHelp();
+  setVersionLabel(null).catch(() => {});
   // Initial load: popover loading screen, then remove when ready.
   $('emptyState').classList.add('hidden');
   setBusy(true, 'Loading accounts…');
