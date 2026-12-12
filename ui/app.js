@@ -11,7 +11,10 @@
     promptResolver: null,
     confirmResolver: null,
     dragName: null,
-    searchQuery: ''
+    searchQuery: '',
+    backups: [],
+    backupsFilter: 'all',
+    backupsFocusProfile: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -126,19 +129,25 @@
   function updateHealthChip(summary) {
     const el = $('healthChip');
     if (!el) return;
+    let text = $('healthChipText') || el.querySelector('.health-chip-text');
+    if (!text) {
+      text = document.createElement('span');
+      text.className = 'health-chip-text';
+      el.appendChild(text);
+    }
     if (!summary) {
-      el.textContent = 'Health · —';
+      text.textContent = 'Health · —';
       el.className = 'health-chip';
       return;
     }
     if (summary.ok && !summary.issueCount) {
-      el.textContent = 'Health · OK';
+      text.textContent = 'Health · OK';
       el.className = 'health-chip ok';
     } else if (summary.ok) {
-      el.textContent = `Health · ${summary.issueCount} warn`;
+      text.textContent = `Health · ${summary.issueCount} warn`;
       el.className = 'health-chip warn';
     } else {
-      el.textContent = `Health · ${summary.issueCount} issue${summary.issueCount === 1 ? '' : 's'}`;
+      text.textContent = `Health · ${summary.issueCount} issue${summary.issueCount === 1 ? '' : 's'}`;
       el.className = 'health-chip bad';
     }
   }
@@ -247,9 +256,9 @@
         <div class="instance-right">
           <span class="status-text ${statusClass}"></span>
           <div class="row-actions">
-            ${p.Status === 'Running' ? '<button class="sq-btn stop" type="button" title="Stop">■</button>' : ''}
-            <button class="sq-btn play" type="button" title="Start / Switch">▶</button>
-            <button class="sq-btn more" type="button" title="More">⋮</button>
+            ${p.Status === 'Running' ? '<button class="sq-btn stop" type="button" title="Stop" aria-label="Stop"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>' : ''}
+            <button class="sq-btn play" type="button" title="Start / Switch" aria-label="Start"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg></button>
+            <button class="sq-btn more" type="button" title="More" aria-label="More"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
           </div>
         </div>
       `;
@@ -439,6 +448,7 @@
     $('setStartMinimized').checked = !!s.startMinimizedToTray;
     $('setHotkeys').checked = s.hotkeysEnabled !== false;
     $('setUsageAlert').checked = s.usageAlertEnabled !== false;
+    $('setTrayBadge').checked = s.trayUsageBadge !== false;
     $('setAlertThreshold').value = s.usageAlertThreshold || 85;
     $('setAutoSwitch').checked = !!s.autoSwitchEnabled;
     $('setThreshold').value = s.autoSwitchThreshold || 90;
@@ -446,6 +456,7 @@
     $('setAutoNotify').checked = s.autoSwitchNotify !== false;
     $('setBackupSchedule').value = s.backupSchedule || 'off';
     $('setBackupKeep').value = s.backupKeep || 5;
+    $('setBackupCloudDir').value = s.backupCloudDir || '';
     $('setUpdateUrl').value = s.updateManifestUrl || '';
     const ver = window.claudeSwitcher?.getVersion
       ? await window.claudeSwitcher.getVersion()
@@ -472,6 +483,7 @@
         startMinimizedToTray: $('setStartMinimized').checked,
         hotkeysEnabled: $('setHotkeys').checked,
         usageAlertEnabled: $('setUsageAlert').checked,
+        trayUsageBadge: $('setTrayBadge').checked,
         usageAlertThreshold: Number($('setAlertThreshold').value || 85),
         autoSwitchEnabled: $('setAutoSwitch').checked,
         autoSwitchThreshold: Number($('setThreshold').value || 90),
@@ -479,6 +491,7 @@
         autoSwitchNotify: $('setAutoNotify').checked,
         backupSchedule: $('setBackupSchedule').value || 'off',
         backupKeep: Number($('setBackupKeep').value || 5),
+        backupCloudDir: ($('setBackupCloudDir').value || '').trim(),
         updateManifestUrl: ($('setUpdateUrl').value || '').trim()
       };
       await api('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
@@ -488,9 +501,23 @@
       if (window.claudeSwitcher?.applyHotkeys) {
         await window.claudeSwitcher.applyHotkeys();
       }
+      if (window.claudeSwitcher?.refreshTray) {
+        await window.claudeSwitcher.refreshTray();
+      }
       toast('Settings saved');
       closeModal('settingsModal');
     }, 'Saving settings…');
+  });
+
+  $('btnPickCloudDir').addEventListener('click', async () => {
+    if (!window.claudeSwitcher?.openDirectoryDialog) {
+      toast('Folder picker works in the desktop app.');
+      return;
+    }
+    const dir = await window.claudeSwitcher.openDirectoryDialog({
+      title: 'Cloud backup folder (OneDrive / Google Drive / …)'
+    });
+    if (dir) $('setBackupCloudDir').value = dir;
   });
 
   async function runUpdateCheck() {
@@ -629,16 +656,268 @@
     closeModal('wizardModal');
   });
 
-  $('btnBackup').addEventListener('click', async () => {
+  async function refreshBackupsList() {
+    const data = await api('/api/backups');
+    state.backups = data.items || [];
+    if (data.lastBackupAt) formatBackupMeta({ lastBackupAt: data.lastBackupAt });
+    renderBackupsList();
+  }
+
+  function renderBackupsList() {
+    const box = $('backupsList');
+    if (!box) return;
+    let items = state.backups.slice();
+    if (state.backupsFocusProfile) {
+      items = items.filter(
+        (b) =>
+          b.kind === 'full' ||
+          (b.kind === 'profile' && b.profile === state.backupsFocusProfile) ||
+          b.kind === 'other'
+      );
+    }
+    if (state.backupsFilter === 'full') items = items.filter((b) => b.kind === 'full');
+    if (state.backupsFilter === 'profile') {
+      items = items.filter((b) => b.kind === 'profile' || b.kind === 'other');
+    }
+
+    if (!items.length) {
+      box.innerHTML = `<div class="backup-empty">${
+        state.backupsFocusProfile
+          ? `No backups yet for “${state.backupsFocusProfile}”. Create one or import a zip.`
+          : 'No backups yet. Create a full backup or import a zip.'
+      }</div>`;
+      return;
+    }
+
+    box.innerHTML = '';
+    items.forEach((b) => {
+      const row = document.createElement('div');
+      row.className = 'backup-row';
+      const when = b.mtime ? new Date(b.mtime).toLocaleString() : 'Unknown date';
+      const focus = state.backupsFocusProfile;
+      const kindIco =
+        b.kind === 'full'
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h5A1.5 1.5 0 0 1 16 6.5V8"/><path d="M4 12h16"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>';
+      row.innerHTML = `
+        <div class="backup-row-main">
+          <div class="backup-row-title"><span class="btn-ico" aria-hidden="true">${kindIco}</span>${when}</div>
+          <div class="backup-row-meta">${b.label || b.kind} · ${b.sizeMB || '?'} MB · ${b.name}</div>
+        </div>
+        <div class="backup-row-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-backup-act="restore"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="m8 15 4-4 4 4"/><path d="M5 7h14"/></svg></span>${
+            focus ? 'Restore profile' : 'Restore'
+          }</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-backup-act="delete"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14"/><path d="M10 11v6M14 11v6"/><path d="M8 7l1-3h6l1 3"/><path d="M6 7v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7"/></svg></span>Delete</button>
+        </div>`;
+      row.querySelector('[data-backup-act="restore"]').addEventListener('click', () => {
+        restoreBackupItem(b);
+      });
+      row.querySelector('[data-backup-act="delete"]').addEventListener('click', () => {
+        deleteBackupItem(b);
+      });
+      box.appendChild(row);
+    });
+  }
+
+  async function openBackupsModal({ focusProfile = null } = {}) {
+    state.backupsFocusProfile = focusProfile || null;
+    state.backupsFilter = focusProfile ? 'profile' : 'all';
+    document.querySelectorAll('.backups-filter').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-filter') === state.backupsFilter);
+    });
+    openModal('backupsModal');
     await withBusy(async () => {
-      const res = await api('/api/backup', { method: 'POST', body: '{}' });
-      toast(`Backup saved · ${res.sizeMB || '?'} MB`);
-      formatBackupMeta({ lastBackupAt: res.lastBackupAt || new Date().toISOString() });
-      if (res.path && window.claudeSwitcher?.openPath) {
-        const folder = res.path.replace(/\\[^\\]+$/, '');
-        window.claudeSwitcher.openPath(folder);
+      await refreshBackupsList();
+    }, 'Loading backups…');
+  }
+
+  async function restoreBackupItem(item) {
+    const focus = state.backupsFocusProfile;
+    const scope =
+      focus && item.kind === 'full'
+        ? `only “${focus}” from this full backup`
+        : focus
+          ? `profile “${focus}”`
+          : item.kind === 'profile'
+            ? `profile “${item.profile}”`
+            : 'all profiles in this zip';
+    const ok = await askConfirm({
+      title: 'Restore backup',
+      text: `Restore ${scope}?\n\nClaude must be stopped. Current matching profiles are safety-backed up first, then overwritten.`
+    });
+    if (!ok) return;
+    await withBusy(async () => {
+      const body = { file: item.name };
+      if (focus) {
+        body.targetProfile = focus;
+        body.profiles = [focus];
+      } else if (item.kind === 'profile' && item.profile) {
+        body.profiles = [item.profile];
       }
+      const res = await api('/api/restore-backup', {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+      toast(`Restored · ${(res.restored || []).join(', ') || 'done'}`);
+      await refreshStatus(true);
+      await refreshBackupsList();
+    }, 'Restoring backup…');
+  }
+
+  async function deleteBackupItem(item) {
+    const ok = await askConfirm({
+      title: 'Delete backup',
+      text: `Delete “${item.name}”? This cannot be undone.`
+    });
+    if (!ok) return;
+    await withBusy(async () => {
+      await api('/api/delete-backup', {
+        method: 'POST',
+        body: JSON.stringify({ file: item.name })
+      });
+      toast('Backup deleted');
+      await refreshBackupsList();
+    }, 'Deleting…');
+  }
+
+  async function pickAndImportZip({ restore = false, profileName = null } = {}) {
+    let zipPath = null;
+    if (window.claudeSwitcher?.openZipDialog) {
+      zipPath = await window.claudeSwitcher.openZipDialog();
+    }
+    if (!zipPath) {
+      toast('Zip picker needs the desktop app');
+      return;
+    }
+    await withBusy(async () => {
+      const res = await api('/api/import-backup', {
+        method: 'POST',
+        body: JSON.stringify({
+          path: zipPath,
+          restore,
+          profileName: profileName || null
+        })
+      });
+      if (restore) {
+        toast(`Imported & restored · ${(res.restored || []).join(', ') || 'done'}`);
+        await refreshStatus(true);
+      } else {
+        toast('Zip added to backups');
+      }
+      if ($('backupsModal') && !$('backupsModal').classList.contains('hidden')) {
+        await refreshBackupsList();
+      }
+    }, restore ? 'Importing & restoring…' : 'Importing zip…');
+  }
+
+  $('btnBackup').addEventListener('click', () => openBackupsModal());
+
+  function pctCell(n) {
+    if (typeof n !== 'number') return '—';
+    return `${Math.round(n)}%`;
+  }
+
+  function usageLevelClass(n) {
+    if (typeof n !== 'number') return 'lvl-none';
+    if (n >= 90) return 'lvl-hot';
+    if (n >= 75) return 'lvl-warm';
+    return 'lvl-ok';
+  }
+
+  async function openWeeklyReport() {
+    await withBusy(async () => {
+      const data = await api('/api/usage-report');
+      $('weeklyRange').textContent = data.note
+        ? data.note
+        : `Week ${data.weekStart} → ${data.weekEnd} · peak 5h / 7d % while Claude Switcher was running.`;
+
+      const cal = $('weeklyCalendar');
+      cal.innerHTML = '';
+      (data.calendar || []).forEach((day) => {
+        const el = document.createElement('div');
+        el.className = 'weekly-day';
+        const hot = day.hottest;
+        const pct = hot ? hot.fiveHourMax : null;
+        el.classList.add(usageLevelClass(pct));
+        const label = document.createElement('div');
+        label.className = 'weekly-day-date';
+        label.textContent = String(day.date || '').slice(5);
+        const name = document.createElement('div');
+        name.className = 'weekly-day-name';
+        name.textContent = hot ? hot.name : '—';
+        const val = document.createElement('div');
+        val.className = 'weekly-day-pct';
+        val.textContent = pctCell(pct);
+        el.appendChild(label);
+        el.appendChild(name);
+        el.appendChild(val);
+        cal.appendChild(el);
+      });
+
+      const body = $('weeklyBody');
+      body.innerHTML = '';
+      const profiles = data.profiles || [];
+      if (!profiles.length) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td colspan="5" class="muted">No samples yet this week.</td>';
+        body.appendChild(tr);
+      } else {
+        profiles.forEach((p) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${escapeHtml(p.name)}</td>
+            <td>${pctCell(p.peakFiveHour)}</td>
+            <td>${pctCell(p.peakSevenDay)}</td>
+            <td>${pctCell(p.avgFiveHour)}</td>
+            <td>${p.activeDays || 0}/7</td>`;
+          body.appendChild(tr);
+        });
+      }
+      openModal('weeklyModal');
+    }, 'Loading weekly report…');
+  }
+
+  $('btnWeeklyReport').addEventListener('click', () => openWeeklyReport());
+
+  document.querySelectorAll('.backups-filter').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.backupsFilter = btn.getAttribute('data-filter') || 'all';
+      document.querySelectorAll('.backups-filter').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderBackupsList();
+    });
+  });
+
+  $('btnBackupNow').addEventListener('click', async () => {
+    const focus = state.backupsFocusProfile;
+    await withBusy(async () => {
+      const res = await api('/api/backup', {
+        method: 'POST',
+        body: JSON.stringify(focus ? { name: focus } : {})
+      });
+      const cloud = res.cloudPath ? ' · synced to cloud folder' : '';
+      toast(`Backup saved · ${res.sizeMB || '?'} MB${cloud}`);
+      formatBackupMeta({ lastBackupAt: res.lastBackupAt || new Date().toISOString() });
+      await refreshBackupsList();
     }, 'Creating backup…');
+  });
+
+  $('btnImportZip').addEventListener('click', () => {
+    pickAndImportZip({
+      restore: false,
+      profileName: state.backupsFocusProfile || null
+    });
+  });
+
+  $('btnOpenBackupsFolder').addEventListener('click', async () => {
+    const data = await api('/api/backups');
+    if (data.dir && window.claudeSwitcher?.openPath) {
+      await window.claudeSwitcher.openPath(data.dir);
+    } else {
+      toast(data.dir || 'Backups folder unavailable');
+    }
   });
 
   $('btnSessions').addEventListener('click', async () => {
@@ -731,8 +1010,8 @@
     }
     if (act === 'export') {
       const ok = await askConfirm({
-        title: 'Export profile',
-        text: `Create a lean zip of “${name}” (caches excluded). Does not modify your live profile.`
+        title: 'Backup this profile',
+        text: `Save a lean zip of “${name}” (login/meta only). Does not change your live profile.`
       });
       if (!ok) return;
       return withBusy(async () => {
@@ -740,12 +1019,31 @@
           method: 'POST',
           body: JSON.stringify({ name })
         });
-        toast(`Exported · ${res.sizeMB || '?'} MB`);
+        const cloud = res.cloudPath ? ' · synced to cloud folder' : '';
+        toast(`Profile backup saved · ${res.sizeMB || '?'} MB${cloud}`);
+        await openBackupsModal({ focusProfile: name });
+      }, 'Backing up profile…');
+    }
+    if (act === 'share-pack') {
+      const ok = await askConfirm({
+        title: 'Export share pack',
+        text: `Create a zip + README for “${name}” so you can move this profile to another PC.`
+      });
+      if (!ok) return;
+      return withBusy(async () => {
+        const res = await api('/api/share-pack', {
+          method: 'POST',
+          body: JSON.stringify({ name })
+        });
         if (res.path && window.claudeSwitcher?.openPath) {
-          const folder = res.path.replace(/\\[^\\]+$/, '');
-          window.claudeSwitcher.openPath(folder);
+          await window.claudeSwitcher.openPath(res.path);
         }
-      }, 'Exporting profile…');
+        const cloud = res.cloudPath ? ' · copied to cloud folder' : '';
+        toast(`Share pack ready · ${res.sizeMB || '?'} MB${cloud}`);
+      }, 'Building share pack…');
+    }
+    if (act === 'restore-profile') {
+      return openBackupsModal({ focusProfile: name });
     }
     if (act === 'label') {
       const p = ((state.status && state.status.Profiles) || []).find((x) => x.Name === name);
@@ -820,7 +1118,16 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      ['createModal', 'sessionsModal', 'settingsModal', 'promptModal', 'confirmModal', 'healthModal'].forEach(closeModal);
+      [
+        'createModal',
+        'sessionsModal',
+        'settingsModal',
+        'promptModal',
+        'confirmModal',
+        'healthModal',
+        'backupsModal',
+        'weeklyModal'
+      ].forEach(closeModal);
       $('rowMenu').classList.add('hidden');
     }
   });

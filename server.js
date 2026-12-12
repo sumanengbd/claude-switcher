@@ -7,7 +7,7 @@ const { spawn } = require('child_process');
 const { URL } = require('url');
 const { getUsageForProfile, readLocalUsageHistory } = require('./lib/chrome-crypt');
 const { readSettings, updateSettings } = require('./lib/settings');
-const { recordUsage, getHistory } = require('./lib/usage-history');
+const { recordUsage, getHistory, getWeeklyReport } = require('./lib/usage-history');
 const {
   spawnPowerShell,
   spawnPowerShellSync,
@@ -20,7 +20,7 @@ const UI_ROOT = path.join(ROOT, 'ui');
 const STORE = path.join(process.env.USERPROFILE || '', '.claude-switch');
 const PORT = Number(process.env.CLAUDE_SWITCH_PORT || 47821);
 const HOST = '127.0.0.1';
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.4';
 
 function resolvePs1Path() {
   const local = path.join(ROOT, 'ClaudeSwitch.ps1');
@@ -498,16 +498,116 @@ function backupProfiles({ profileName = null } = {}) {
     updateSettings({ lastBackupAt: new Date().toISOString() });
   }
 
+  const cloudCopy = syncBackupToCloud(destZip);
+
   const size = fs.statSync(destZip).size;
   return {
     ok: true,
     path: destZip,
+    cloudPath: cloudCopy,
     size,
     sizeMB: Math.round((size / (1024 * 1024)) * 10) / 10,
     profile: single || null,
     lastBackupAt: readSettings().lastBackupAt,
     note: 'Lean backup (login/meta). Caches and session trees excluded.'
   };
+}
+
+function syncBackupToCloud(zipPath) {
+  const settings = readSettings();
+  const dir = String(settings.backupCloudDir || '').trim();
+  if (!dir) return null;
+  try {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const dest = path.join(dir, path.basename(zipPath));
+    fs.copyFileSync(zipPath, dest);
+    return dest;
+  } catch (err) {
+    return null;
+  }
+}
+
+function createSharePack(profileName) {
+  const name = String(profileName || '').trim();
+  if (!name) throw new Error('Profile name required');
+  const profilesDir = path.join(STORE, 'profiles');
+  const src = path.join(profilesDir, name);
+  if (!fs.existsSync(src)) throw new Error(`Profile '${name}' not found`);
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const outDir = path.join(STORE, 'share-packs');
+  fs.mkdirSync(outDir, { recursive: true });
+  const destZip = path.join(outDir, `Claude-Switcher-Share-${name}-${stamp}.zip`);
+  const stage = path.join(STORE, `.backup-stage-share-${Date.now()}-${process.pid}`);
+  cleanBackupStages();
+  fs.mkdirSync(path.join(stage, 'profiles', name, 'desktop'), { recursive: true });
+
+  try {
+    for (const pf of BACKUP_PROFILE_FILES) {
+      const p = path.join(src, pf);
+      if (fs.existsSync(p)) copyPathSafe(p, path.join(stage, 'profiles', name, pf));
+    }
+    const srcDesktop = path.join(src, 'desktop');
+    if (fs.existsSync(srcDesktop)) {
+      for (const item of BACKUP_DESKTOP_DIRS) {
+        const from = path.join(srcDesktop, item);
+        if (!fs.existsSync(from)) continue;
+        copyPathSafe(from, path.join(stage, 'profiles', name, 'desktop', item));
+      }
+    }
+
+    const readme = `# Claude Switcher — share pack
+
+Profile: **${name}**
+Created: ${new Date().toISOString()}
+
+## What's inside
+Lean login/meta for this profile only (caches excluded). Compatible with Claude Switcher **Import zip / Restore**.
+
+## Move to another PC
+1. Install Claude Switcher on the other PC (GitHub Releases).
+2. Create an empty profile with the **same name** (“${name}”), or any name if you restore a single-profile zip into it.
+3. Open **Backups → Import zip…**, select this file, then **Restore**.
+   - Or: ⋯ on the target profile → **Restore this profile…** after importing.
+4. Stop Claude Desktop first if it is running, then switch to the restored profile.
+
+## Safety
+- Do not unzip manually into Claude’s AppData unless you know what you are doing.
+- Prefer Claude Switcher’s Restore flow (it creates a safety backup first).
+`;
+    fs.writeFileSync(path.join(stage, 'README-SHARE.md'), readme, 'utf8');
+    zipStage(stage, destZip);
+  } finally {
+    try {
+      fs.rmSync(stage, { recursive: true, force: true });
+    } catch (_) {}
+    cleanBackupStages();
+  }
+
+  if (!fs.existsSync(destZip)) throw new Error('Share pack was not created');
+  const cloudCopy = syncBackupToCloud(destZip);
+  const size = fs.statSync(destZip).size;
+  return {
+    ok: true,
+    path: destZip,
+    cloudPath: cloudCopy,
+    size,
+    sizeMB: Math.round((size / (1024 * 1024)) * 10) / 10,
+    profile: name
+  };
+}
+
+function parseBackupName(fileName) {
+  const base = String(fileName || '');
+  const profileMatch = /^profile-(.+)-(\d{4}-\d{2}-\d{2}T.+)\.zip$/i.exec(base);
+  if (profileMatch) {
+    return { kind: 'profile', profile: profileMatch[1], stamp: profileMatch[2] };
+  }
+  const fullMatch = /^profiles-(\d{4}-\d{2}-\d{2}T.+)\.zip$/i.exec(base);
+  if (fullMatch) {
+    return { kind: 'full', profile: null, stamp: fullMatch[1] };
+  }
+  return { kind: 'other', profile: null, stamp: null };
 }
 
 function listBackups() {
@@ -519,15 +619,216 @@ function listBackups() {
     .map((f) => {
       const full = path.join(backups, f);
       const st = fs.statSync(full);
+      const meta = parseBackupName(f);
       return {
         name: f,
         path: full,
         size: st.size,
         sizeMB: Math.round((st.size / (1024 * 1024)) * 10) / 10,
-        mtime: st.mtime.toISOString()
+        mtime: st.mtime.toISOString(),
+        kind: meta.kind,
+        profile: meta.profile,
+        stamp: meta.stamp,
+        label:
+          meta.kind === 'full'
+            ? 'All profiles'
+            : meta.kind === 'profile'
+              ? `Profile · ${meta.profile}`
+              : 'Imported zip'
       };
     })
     .sort((a, b) => (a.mtime < b.mtime ? 1 : -1));
+}
+
+function backupsDir() {
+  const dir = path.join(STORE, 'backups');
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function resolveBackupZip(fileName) {
+  const base = path.basename(String(fileName || ''));
+  if (!base || base !== String(fileName || '').replace(/^.*[\\/]/, '') || !/\.zip$/i.test(base)) {
+    throw new Error('Invalid backup file name');
+  }
+  const full = path.join(backupsDir(), base);
+  if (!fs.existsSync(full)) throw new Error('Backup zip not found');
+  return full;
+}
+
+function unzipToStage(zipPath) {
+  const stage = path.join(STORE, `.backup-stage-${Date.now()}-${process.pid}`);
+  cleanBackupStages();
+  fs.mkdirSync(stage, { recursive: true });
+  const r = spawnPowerShellSync(
+    [
+      '-NoProfile',
+      '-Command',
+      `$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${stage.replace(/'/g, "''")}' -Force`
+    ],
+    { timeout: 180_000 }
+  );
+  if (r.status !== 0) {
+    try {
+      fs.rmSync(stage, { recursive: true, force: true });
+    } catch (_) {}
+    throw new Error((r.stderr || r.stdout || 'Unzip failed').trim());
+  }
+  return stage;
+}
+
+function findProfilesRoot(stage) {
+  const direct = path.join(stage, 'profiles');
+  if (fs.existsSync(direct)) return direct;
+  // Some zips nest one extra folder
+  try {
+    const kids = fs.readdirSync(stage);
+    for (const k of kids) {
+      const nested = path.join(stage, k, 'profiles');
+      if (fs.existsSync(nested)) return nested;
+    }
+  } catch (_) {}
+  throw new Error('Backup zip has no profiles/ folder');
+}
+
+function listStageProfiles(profilesRoot) {
+  return fs.readdirSync(profilesRoot).filter((n) => {
+    try {
+      return fs.statSync(path.join(profilesRoot, n)).isDirectory();
+    } catch {
+      return false;
+    }
+  });
+}
+
+function rmProfileDir(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  } catch (err) {
+    throw new Error(`Could not replace profile folder: ${err.message}`);
+  }
+}
+
+async function restoreBackup({
+  file,
+  profiles = null,
+  targetProfile = null,
+  requireStopped = true
+} = {}) {
+  const zipPath = resolveBackupZip(file);
+  let status = null;
+  try {
+    const result = await runPs('json');
+    if (result.ok) status = result.data;
+  } catch (_) {}
+
+  if (requireStopped && status && status.ClaudeRunning) {
+    throw new Error('Stop Claude first (⋯ → Stop Claude), then restore.');
+  }
+
+  const stage = unzipToStage(zipPath);
+  try {
+    const profilesRoot = findProfilesRoot(stage);
+    let names = listStageProfiles(profilesRoot);
+    if (!names.length) throw new Error('Backup contains no profiles');
+
+    // Map source folder name -> destination profile name
+    const jobs = [];
+    const target = targetProfile ? String(targetProfile).trim() : '';
+    if (target) {
+      if (names.includes(target)) {
+        jobs.push({ srcName: target, destName: target });
+      } else if (names.length === 1) {
+        jobs.push({ srcName: names[0], destName: target });
+      } else if (Array.isArray(profiles) && profiles.length === 1 && names.includes(profiles[0])) {
+        jobs.push({ srcName: profiles[0], destName: target });
+      } else {
+        throw new Error(
+          `Zip has [${names.join(', ')}] — pick a matching profile backup, or a single-profile zip to restore into “${target}”.`
+        );
+      }
+    } else if (Array.isArray(profiles) && profiles.length) {
+      const want = new Set(profiles.map(String));
+      for (const n of names.filter((x) => want.has(x))) {
+        jobs.push({ srcName: n, destName: n });
+      }
+      if (!jobs.length) throw new Error('Requested profile(s) not in this backup');
+    } else {
+      for (const n of names) jobs.push({ srcName: n, destName: n });
+    }
+
+    const existing = jobs
+      .map((j) => j.destName)
+      .filter((n) => fs.existsSync(path.join(STORE, 'profiles', n)));
+    let safety = null;
+    if (existing.length === 1) {
+      safety = backupProfiles({ profileName: existing[0] });
+    } else if (existing.length > 1) {
+      safety = backupProfiles({});
+    }
+
+    const restored = [];
+    for (const job of jobs) {
+      const src = path.join(profilesRoot, job.srcName);
+      const dest = path.join(STORE, 'profiles', job.destName);
+      fs.mkdirSync(path.join(STORE, 'profiles'), { recursive: true });
+      if (fs.existsSync(dest)) rmProfileDir(dest);
+      fs.mkdirSync(dest, { recursive: true });
+      copyPathSafe(src, dest);
+      // Keep destination identity if restoring under a different folder name
+      if (job.srcName !== job.destName) {
+        try {
+          const metaPath = path.join(dest, 'meta.json');
+          if (fs.existsSync(metaPath)) {
+            const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+            meta.name = job.destName;
+            meta.displayName = job.destName;
+            fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2));
+          }
+        } catch (_) {}
+      }
+      restored.push(job.destName);
+      usageCache.delete(job.destName);
+    }
+
+    return {
+      ok: true,
+      restored,
+      safetyBackup: safety ? safety.path : null,
+      note: 'Restored managed profile folders only. Switch to a profile to use restored login data.'
+    };
+  } finally {
+    try {
+      fs.rmSync(stage, { recursive: true, force: true });
+    } catch (_) {}
+    cleanBackupStages();
+  }
+}
+
+function importBackupZip(sourcePath, { restore = false, profileName = null } = {}) {
+  const src = path.resolve(String(sourcePath || ''));
+  if (!src || !/\.zip$/i.test(src)) throw new Error('Choose a .zip backup file');
+  if (!fs.existsSync(src)) throw new Error('Zip file not found');
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const baseName = profileName
+    ? `profile-${String(profileName).trim()}-${stamp}.zip`
+    : `imported-${stamp}.zip`;
+  const dest = path.join(backupsDir(), baseName);
+  fs.copyFileSync(src, dest);
+
+  const item = listBackups().find((b) => b.name === baseName) || {
+    name: baseName,
+    path: dest
+  };
+
+  return { ok: true, item, restore };
+}
+
+function deleteBackup(fileName) {
+  const full = resolveBackupZip(fileName);
+  fs.unlinkSync(full);
+  return { ok: true, deleted: path.basename(full) };
 }
 
 function launchClaudeCode(profileName) {
@@ -592,8 +893,13 @@ async function handleApi(req, res, pathname) {
     if (req.method === 'GET' && pathname === '/api/backups') {
       return sendJson(res, 200, {
         lastBackupAt: readSettings().lastBackupAt,
+        dir: backupsDir(),
         items: listBackups()
       });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/usage-report') {
+      return sendJson(res, 200, getWeeklyReport());
     }
 
     if (req.method === 'GET' && pathname === '/api/health') {
@@ -727,6 +1033,56 @@ async function handleApi(req, res, pathname) {
         const name = String(body.name || '');
         if (!name) return sendJson(res, 400, { error: 'name required' });
         return sendJson(res, 200, backupProfiles({ profileName: name }));
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    if (pathname === '/api/share-pack') {
+      try {
+        const name = String(body.name || '');
+        if (!name) return sendJson(res, 400, { error: 'name required' });
+        return sendJson(res, 200, createSharePack(name));
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    if (pathname === '/api/restore-backup') {
+      try {
+        const file = String(body.file || '');
+        const profiles = Array.isArray(body.profiles) ? body.profiles : null;
+        const targetProfile = body.targetProfile ? String(body.targetProfile) : null;
+        const result = await restoreBackup({ file, profiles, targetProfile });
+        return sendJson(res, 200, result);
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    if (pathname === '/api/import-backup') {
+      try {
+        const sourcePath = String(body.path || '');
+        const doRestore = !!body.restore;
+        const profileName = body.profileName ? String(body.profileName) : null;
+        const imported = importBackupZip(sourcePath, { restore: doRestore, profileName });
+        if (doRestore) {
+          const restored = await restoreBackup({
+            file: imported.item.name,
+            targetProfile: profileName || null,
+            profiles: profileName ? [profileName] : null
+          });
+          return sendJson(res, 200, { ...imported, ...restored });
+        }
+        return sendJson(res, 200, imported);
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    if (pathname === '/api/delete-backup') {
+      try {
+        return sendJson(res, 200, deleteBackup(String(body.file || '')));
       } catch (err) {
         return sendJson(res, 500, { error: err.message });
       }

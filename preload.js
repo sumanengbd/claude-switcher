@@ -10,7 +10,10 @@ contextBridge.exposeInMainWorld('claudeSwitcher', {
   getVersion: () => ipcRenderer.invoke('app:getVersion'),
   applyStartup: (enabled) => ipcRenderer.invoke('settings:applyStartup', enabled),
   applyHotkeys: () => ipcRenderer.invoke('settings:applyHotkeys'),
+  refreshTray: () => ipcRenderer.invoke('settings:refreshTray'),
   openPath: (p) => ipcRenderer.invoke('shell:openPath', p),
+  openZipDialog: () => ipcRenderer.invoke('dialog:openZip'),
+  openDirectoryDialog: (opts) => ipcRenderer.invoke('dialog:openDirectory', opts || {}),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadInstallUpdate: (url) => ipcRenderer.invoke('update:downloadInstall', url),
   onUpdateProgress: (cb) => {

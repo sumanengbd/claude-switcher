@@ -37,7 +37,7 @@
 
       <div class="list-tools">
         <input id="instanceSearch" class="field-control search-input" type="search" placeholder="Search name, label, tags…" />
-        <div class="health-chip" id="healthChip" title="Profile health">Health · —</div>
+        <div class="health-chip" id="healthChip" title="Profile health"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span><span class="health-chip-text" id="healthChipText">Health · —</span></div>
       </div>
 
       <section class="card instance-card">
@@ -56,10 +56,11 @@
 
       <div class="toolbar">
         <div class="toolbar-actions">
-          <button class="btn btn-ghost" id="btnBackup" type="button">Backup</button>
-          <button class="btn btn-ghost" id="btnHealth" type="button">Health check</button>
-          <button class="btn btn-ghost" id="btnSessions" type="button">Session Manager</button>
-          <button class="btn btn-primary" id="btnNew" type="button">+ New instance</button>
+          <button class="btn btn-ghost" id="btnBackup" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h5A1.5 1.5 0 0 1 16 6.5V8"/><path d="M4 12h16"/></svg></span>Backups</button>
+          <button class="btn btn-ghost" id="btnWeeklyReport" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Weekly report</button>
+          <button class="btn btn-ghost" id="btnHealth" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span>Health check</button>
+          <button class="btn btn-ghost" id="btnSessions" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Session Manager</button>
+          <button class="btn btn-primary" id="btnNew" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>New instance</button>
         </div>
       </div>
     </main>
@@ -67,8 +68,8 @@
     <footer class="app-footer">
       <span class="backup-meta" id="backupMeta"></span>
       <div class="footer-right">
-        <button class="btn-link" id="btnCheckUpdate" type="button">Check update</button>
-        <span class="version" id="versionLabel">v1.2.1</span>
+        <button class="btn-link" id="btnCheckUpdate" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18 4v4h-4"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M6 20v-4h4"/></svg></span>Check update</button>
+        <span class="version" id="versionLabel">v1.2.4</span>
       </div>
     </footer>
   </div>
@@ -163,6 +164,8 @@
       <label class="check-row"><input type="checkbox" id="setStartMinimized" /><span>Start minimized to tray</span></label>
       <label class="check-row"><input type="checkbox" id="setHotkeys" /><span>Enable hotkeys (Ctrl+Alt+1…9)</span></label>
       <label class="check-row"><input type="checkbox" id="setUsageAlert" checked /><span>Usage alerts (tray toast)</span></label>
+      <label class="check-row"><input type="checkbox" id="setTrayBadge" checked /><span>Show 5h % on tray icon (taskbar ^ notification area)</span></label>
+      <p class="help">Pin Claude Switcher in the overflow so the badge stays visible next to the ^ arrow.</p>
       <label class="field-label" for="setAlertThreshold">Usage alert threshold (%)</label>
       <input id="setAlertThreshold" class="field-control" type="number" min="50" max="100" value="85" />
       <label class="check-row"><input type="checkbox" id="setAutoSwitch" /><span>Auto-switch when usage exceeds threshold</span></label>
@@ -178,6 +181,12 @@
       </select>
       <label class="field-label" for="setBackupKeep">Keep last N backups</label>
       <input id="setBackupKeep" class="field-control" type="number" min="1" max="30" value="5" />
+      <label class="field-label" for="setBackupCloudDir">Cloud backup folder (optional)</label>
+      <div class="path-row">
+        <input id="setBackupCloudDir" class="field-control" type="text" placeholder="e.g. OneDrive\Claude Switcher Backups" />
+        <button class="btn btn-ghost" type="button" id="btnPickCloudDir">Browse…</button>
+      </div>
+      <p class="help">New backups (and share packs) are copied here. Point at OneDrive, Google Drive, or any synced folder.</p>
       <label class="field-label" for="setUpdateUrl">Update feed URL (Supabase version.json)</label>
       <input id="setUpdateUrl" class="field-control" type="url" placeholder="https://YOUR_PROJECT.supabase.co/storage/v1/object/public/claude-switcher/version.json" />
       <p class="help">Public Supabase Storage link only. See SHARE.md — no website needed.</p>
@@ -230,15 +239,47 @@
   </div>
 
   <div class="menu hidden" id="rowMenu">
-    <button type="button" data-act="start">Start / Switch</button>
-    <button type="button" data-act="stop">Stop Claude</button>
-    <button type="button" data-act="cli">Open Claude Code CLI</button>
-    <button type="button" data-act="pin">Pin / Unpin</button>
-    <button type="button" data-act="label">Edit label…</button>
-    <button type="button" data-act="notes">Edit notes / tags…</button>
-    <button type="button" data-act="export">Export this profile…</button>
-    <button type="button" data-act="rename">Rename…</button>
-    <button type="button" data-act="remove" class="danger">Remove</button>
+    <button type="button" data-act="start"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg></span>Start / Switch</button>
+    <button type="button" data-act="stop"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></span>Stop Claude</button>
+    <button type="button" data-act="cli"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m7 10 3 2-3 2M12 14h5"/></svg></span>Open Claude Code CLI</button>
+    <div class="menu-sep" role="separator"></div>
+    <button type="button" data-act="pin"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.2 4.5 5 .7-3.6 3.5.9 5L12 14.8 7.5 16.7l.9-5L4.8 8.2l5-.7L12 3Z"/></svg></span>Pin / Unpin</button>
+    <button type="button" data-act="rename"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16.5 9.5-9.5 3.5 3.5L7.5 20H4v-3.5Z"/><path d="m12 8.5 3.5 3.5"/></svg></span>Rename…</button>
+    <button type="button" data-act="label"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l4 5-4 5H4V7Z"/><circle cx="8.5" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></span>Edit label…</button>
+    <button type="button" data-act="notes"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4h10v16H7z"/><path d="M10 8h4M10 12h4M10 16h2"/></svg></span>Edit notes / tags…</button>
+    <div class="menu-sep" role="separator"></div>
+    <button type="button" data-act="export"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M5 17v2h14v-2"/></svg></span>Backup this profile…</button>
+    <button type="button" data-act="share-pack"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6"/></svg></span>Export share pack…</button>
+    <button type="button" data-act="restore-profile"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="m8 15 4-4 4 4"/><path d="M5 7h14"/></svg></span>Restore this profile…</button>
+    <div class="menu-sep" role="separator"></div>
+    <button type="button" data-act="remove" class="danger"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14"/><path d="M10 11v6M14 11v6"/><path d="M8 7l1-3h6l1 3"/><path d="M6 7v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7"/></svg></span>Remove</button>
+  </div>
+
+  <!-- Backups modal -->
+  <div class="modal-backdrop hidden" id="backupsModal">
+    <div class="modal modal-wide" role="dialog">
+      <div class="modal-header">
+        <h2><span class="modal-title-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h5A1.5 1.5 0 0 1 16 6.5V8"/><path d="M4 12h16"/></svg></span>Backups</h2>
+        <button class="icon-btn modal-close" data-close="backupsModal" type="button">✕</button>
+      </div>
+      <p class="help">Lean zips (login/meta). Restore overwrites matching profiles. Claude must be stopped first. A safety backup is created automatically before restore.</p>
+      <div class="backups-toolbar">
+        <div class="backups-filters">
+          <button type="button" class="btn btn-ghost backups-filter active" data-filter="all">All</button>
+          <button type="button" class="btn btn-ghost backups-filter" data-filter="full">Full</button>
+          <button type="button" class="btn btn-ghost backups-filter" data-filter="profile">Profiles</button>
+        </div>
+        <div class="backups-actions">
+          <button class="btn btn-ghost" type="button" id="btnBackupNow"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M5 17v2h14v-2"/></svg></span>Create backup</button>
+          <button class="btn btn-ghost" type="button" id="btnImportZip"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="m8 15 4-4 4 4"/><path d="M5 7h14"/></svg></span>Import zip…</button>
+          <button class="btn btn-ghost" type="button" id="btnOpenBackupsFolder"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3V7Z"/></svg></span>Open folder</button>
+        </div>
+      </div>
+      <div id="backupsList" class="backups-list"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="backupsModal" type="button">Close</button>
+      </div>
+    </div>
   </div>
 
   <!-- Health modal (read-only) -->
@@ -252,6 +293,35 @@
       <div id="healthBody" class="health-body"></div>
       <div class="modal-footer">
         <button class="btn btn-primary" data-close="healthModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly usage report -->
+  <div class="modal-backdrop hidden" id="weeklyModal">
+    <div class="modal modal-wide" role="dialog">
+      <div class="modal-header">
+        <h2>Weekly usage</h2>
+        <button class="icon-btn modal-close" data-close="weeklyModal" type="button">✕</button>
+      </div>
+      <p class="help" id="weeklyRange">Peak 5h / 7d % sampled while Claude Switcher is running (Mon–Sun).</p>
+      <div class="weekly-calendar" id="weeklyCalendar"></div>
+      <div class="weekly-table-wrap">
+        <table class="weekly-table">
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Peak 5h</th>
+              <th>Peak 7d</th>
+              <th>Avg 5h</th>
+              <th>Days</th>
+            </tr>
+          </thead>
+          <tbody id="weeklyBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="weeklyModal" type="button">Close</button>
       </div>
     </div>
   </div>

@@ -1,7 +1,7 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "name": "Claude Switcher",
-  "notes": "Claude Switcher v1.2.3",
-  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.3/Claude-Switcher-Setup-1.2.3.exe",
-  "publishedAt": "2026-12-11T11:04:16.589Z"
+  "notes": "Weekly usage report, tray 5h% badge (taskbar), export share pack (zip+README), optional OneDrive/Google Drive backup folder sync.",
+  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.4/Claude-Switcher-Setup-1.2.4.exe",
+  "publishedAt": "2026-12-12T06:17:47.933Z"
 }

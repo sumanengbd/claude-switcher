@@ -10,6 +10,7 @@ const {
   nativeImage,
   ipcMain,
   shell,
+  dialog,
   Notification,
   globalShortcut
 } = require('electron');
@@ -39,6 +40,7 @@ process.env.CLAUDE_SWITCH_PORT = process.env.CLAUDE_SWITCH_PORT || '47821';
 
 const { startServer, PORT, APP_VERSION, readSettings, updateSettings } = require('./server');
 const { checkForUpdate, downloadFile } = require('./lib/updater');
+const { renderTrayBadgePng } = require('./lib/tray-badge');
 
 const APP_NAME = 'Claude Switcher';
 const iconIco = path.join(__dirname, 'assets', 'icon.ico');
@@ -162,7 +164,31 @@ async function refreshTrayMenu() {
     tray.setToolTip(APP_NAME);
   }
 
+  updateTrayBadge(active);
   maybeUsageAlerts(profiles);
+}
+
+function updateTrayBadge(active) {
+  if (!tray) return;
+  const settings = readSettings();
+  if (!settings.trayUsageBadge) {
+    tray.setImage(getTrayIcon());
+    return;
+  }
+  const usage = active && active.Usage;
+  const five = usage && typeof usage.fiveHour === 'number' ? usage.fiveHour : null;
+  const seven = usage && typeof usage.sevenDay === 'number' ? usage.sevenDay : null;
+  try {
+    const png = renderTrayBadgePng({ fiveHour: five, sevenDay: seven });
+    if (png) {
+      const img = nativeImage.createFromPath(png);
+      if (!img.isEmpty()) {
+        tray.setImage(img);
+        return;
+      }
+    }
+  } catch (_) {}
+  tray.setImage(getTrayIcon());
 }
 
 function maybeUsageAlerts(profiles) {
@@ -368,7 +394,28 @@ function wireIpc() {
     registerHotkeys();
     return true;
   });
+  ipcMain.handle('settings:refreshTray', () => {
+    refreshTrayMenu();
+    return true;
+  });
   ipcMain.handle('shell:openPath', (_e, target) => shell.openPath(String(target || '')));
+  ipcMain.handle('dialog:openZip', async () => {
+    const result = await dialog.showOpenDialog(mainWindow || undefined, {
+      title: 'Import backup zip',
+      filters: [{ name: 'Backup zip', extensions: ['zip'] }],
+      properties: ['openFile']
+    });
+    if (result.canceled || !result.filePaths || !result.filePaths[0]) return null;
+    return result.filePaths[0];
+  });
+  ipcMain.handle('dialog:openDirectory', async (_e, opts = {}) => {
+    const result = await dialog.showOpenDialog(mainWindow || undefined, {
+      title: opts.title || 'Choose folder',
+      properties: ['openDirectory', 'createDirectory']
+    });
+    if (result.canceled || !result.filePaths || !result.filePaths[0]) return null;
+    return result.filePaths[0];
+  });
 
   ipcMain.handle('update:check', async () => {
     try {
