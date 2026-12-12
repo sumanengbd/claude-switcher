@@ -48,18 +48,23 @@ Feed:
 
 ## 4) New version checklist
 
-1. Bump `"version"` in `package.json` (and `server.js` `APP_VERSION`).
-2. `npm run dist`
-3. `gh release create vX.Y.Z ...` with the new Setup exe
-4. Commit + push updated `release/version.json`
-5. Friends click **Check update** → Download & install
+1. Bump `"version"` in `package.json` (`server.js` reads it automatically).
+2. Commit and push to `main`.
+3. `git tag vX.Y.Z && git push origin vX.Y.Z`
+4. GitHub Actions (`.github/workflows/release.yml`) builds:
+   - Windows Setup + Portable `.exe`
+   - macOS `.dmg` + `.zip` for Apple Silicon (`arm64`) and Intel (`x64`), ad-hoc signed
+5. The workflow publishes the Release, then commits `release/version.json` with per-platform links
+   (`downloads["win32-x64" | "darwin-arm64" | "darwin-x64"]`). `downloadUrl` stays the Windows `.exe`
+   so older Windows builds keep updating.
+6. Friends click **Check update** → Windows opens the installer; macOS downloads the `.dmg` to Downloads and opens it.
 
 Profiles stay under `~/.claude-switch` (Windows: `%USERPROFILE%\.claude-switch`).
 
 ## macOS
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Mac `.dmg` on GitHub’s macOS runners and attaches it to the Release (unsigned — first open via right-click → Open).
-
-Locally on a Mac: `npm run dist:mac`
-
-Claude data path on Mac: `~/Library/Application Support/Claude`.
+- Build locally on a Mac: `npm run dist:mac` (outputs `dist/<version>/Claude-Switcher-<version>-mac-{arm64,x64}.{dmg,zip}`).
+- `scripts/after-pack.js` ad-hoc signs the app so it runs on Apple Silicon. It is not notarized:
+  first open needs **System Settings → Privacy & Security → Open Anyway** (or `xattr -dr com.apple.quarantine "/Applications/Claude Switcher.app"`).
+- Claude data path on Mac: `~/Library/Application Support/Claude` (managed as a symlink into the active profile).
+- Claude Code credentials on Mac live in the Keychain (`Claude Code-credentials`); Claude Switcher saves/restores them per profile.

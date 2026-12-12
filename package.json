@@ -1,7 +1,7 @@
 {
   "name": "claude-switcher",
   "productName": "Claude Switcher",
-  "version": "1.2.9",
+  "version": "1.3.0",
   "private": true,
   "description": "Claude Switcher — multi-account Claude Desktop profile manager",
   "main": "main.js",
@@ -15,8 +15,9 @@
     "server": "node server.js",
     "pack": "electron-builder --dir",
     "dist": "node scripts/build-release.js",
-    "dist:mac": "electron-builder --mac dmg zip",
-    "dist:win": "electron-builder --win nsis portable"
+    "dist:mac": "electron-builder --mac --arm64 --x64",
+    "dist:win": "electron-builder --win nsis portable",
+    "manifest": "node scripts/write-manifest.js"
   },
   "build": {
     "appId": "com.claudeswitcher.app",
@@ -49,16 +50,32 @@
       ]
     },
     "mac": {
-      "icon": "assets/icon.png",
+      "icon": "assets/icon-mac.png",
       "category": "public.app-category.productivity",
       "target": [
-        "dmg",
-        "zip"
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
-      "artifactName": "Claude-Switcher-${version}-mac.${ext}",
+      "artifactName": "Claude-Switcher-${version}-mac-${arch}.${ext}",
+      "minimumSystemVersion": "11.0",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "identity": null
+      "identity": null,
+      "extendInfo": {
+        "NSHumanReadableCopyright": "Unofficial tool — not affiliated with Anthropic"
+      }
     },
     "nsis": {
       "oneClick": false,
@@ -73,6 +90,26 @@
     },
     "portable": {
       "artifactName": "Claude-Switcher-Portable-${version}.${ext}"
+    },
+    "afterPack": "scripts/after-pack.js",
+    "dmg": {
+      "title": "Claude Switcher ${version}",
+      "contents": [
+        {
+          "x": 140,
+          "y": 200
+        },
+        {
+          "x": 400,
+          "y": 200,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "window": {
+        "width": 540,
+        "height": 380
+      }
     }
   },
   "devDependencies": {

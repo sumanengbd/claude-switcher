@@ -575,7 +575,7 @@
   async function runUpdateCheck() {
     const desktop = window.claudeSwitcher;
     if (!desktop?.checkUpdate) {
-      toast('Updates work in the desktop app (.exe), not the browser preview.');
+      toast('Updates work in the desktop app, not the browser preview.');
       return;
     }
     const btn = $('btnCheckUpdate');
@@ -596,7 +596,9 @@
         title: `Update to v${result.remoteVersion}?`,
         text:
           (result.notes ? `${result.notes}\n\n` : '') +
-          `Download and open the installer now? Your profiles stay on this PC.`
+          (desktop.platform === 'darwin'
+            ? 'Download the new .dmg now? Your profiles stay on this Mac.'
+            : 'Download and open the installer now? Your profiles stay on this PC.')
       });
       if (!ok) return;
 
@@ -1213,6 +1215,12 @@
     document.body.classList.add('is-desktop');
     if (desktop.platform === 'darwin') {
       document.body.classList.add('is-mac');
+      document.querySelectorAll('[data-mac]').forEach((el) => {
+        el.textContent = el.getAttribute('data-mac');
+      });
+      document.querySelectorAll('[data-mac-placeholder]').forEach((el) => {
+        el.setAttribute('placeholder', el.getAttribute('data-mac-placeholder'));
+      });
     } else {
       $('btnMin').addEventListener('click', () => desktop.minimize());
       $('btnMax').addEventListener('click', () => desktop.maximize());

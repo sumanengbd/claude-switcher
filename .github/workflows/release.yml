@@ -7,12 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build (e.g. v1.2.9). Leave empty to use package.json version.'
+        description: 'Tag to build (e.g. v1.3.0). Leave empty to use package.json version.'
         required: false
         default: ''
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-windows:
@@ -31,16 +35,17 @@ jobs:
         run: |
           VER=$(node -p "require('./package.json').version")
           mkdir -p dist/upload
-          cp "dist/${VER}/Claude-Switcher-Setup-${VER}.exe" dist/upload/ || true
-          ls -la "dist/${VER}" || true
-          ls -la dist/upload || true
+          cp "dist/${VER}/Claude-Switcher-Setup-${VER}.exe" dist/upload/
+          cp "dist/${VER}/Claude-Switcher-Portable-${VER}.exe" dist/upload/ || true
+          ls -la dist/upload
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-setup
+          name: windows
           path: dist/upload/*.exe
           if-no-files-found: error
 
   build-macos:
+    # Apple Silicon runner; builds both arm64 and x64 (Intel) apps.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,23 +54,30 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
-      - name: Build macOS
+      - name: Build macOS (arm64 + x64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npm run dist:mac
+      - name: Verify app bundles
+        shell: bash
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          for app in dist/${VER}/mac*/"Claude Switcher.app"; do
+            echo "== $app"
+            lipo -archs "$app/Contents/MacOS/Claude Switcher"
+            codesign --verify --deep --strict "$app"
+          done
       - name: Collect macOS artifacts
         shell: bash
         run: |
           VER=$(node -p "require('./package.json').version")
           mkdir -p dist/upload
-          cp dist/${VER}/*.dmg dist/upload/ 2>/dev/null || true
-          cp dist/${VER}/*.zip dist/upload/ 2>/dev/null || true
-          # Fallback if electron-builder used a different layout
-          find dist -type f \( -name '*.dmg' -o -name '*mac*.zip' \) -exec cp {} dist/upload/ \;
+          cp dist/${VER}/Claude-Switcher-${VER}-mac-*.dmg dist/upload/
+          cp dist/${VER}/Claude-Switcher-${VER}-mac-*.zip dist/upload/
           ls -la dist/upload
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-app
+          name: macos
           path: |
             dist/upload/*.dmg
             dist/upload/*.zip
@@ -76,22 +88,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - name: Resolve tag
         id: meta
         run: |
-          VER=$(node -p "require('./package.json').version")
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then
             TAG="${{ inputs.tag }}"
           elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF_NAME}"
           else
-            TAG="v${VER}"
+            TAG="v$(node -p "require('./package.json').version")"
           fi
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -106,22 +120,46 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           VER="${{ steps.meta.outputs.version }}"
-          NOTES=$(cat <<EOF
+          cat > notes.md <<EOF
           ## Claude Switcher v${VER}
 
           ### Windows
-          - \`Claude-Switcher-Setup-${VER}.exe\` — full installer
+          - \`Claude-Switcher-Setup-${VER}.exe\` — installer (recommended)
+          - \`Claude-Switcher-Portable-${VER}.exe\` — no install
 
-          ### macOS
-          - \`Claude-Switcher-${VER}-mac.dmg\` — drag to Applications (unsigned; right-click → Open the first time)
-          - Zip build included for sideload
+          ### macOS (11 Big Sur or later)
+          - \`Claude-Switcher-${VER}-mac-arm64.dmg\` — Apple Silicon (M1/M2/M3/M4)
+          - \`Claude-Switcher-${VER}-mac-x64.dmg\` — Intel Macs
+          - \`.zip\` builds are the same app without the disk image
+
+          **First launch on macOS:** the app isn't notarized by Apple. Open the DMG, drag **Claude Switcher** to **Applications**, open it once, then go to **System Settings → Privacy & Security → Open Anyway**. Or run:
+          \`\`\`
+          xattr -dr com.apple.quarantine "/Applications/Claude Switcher.app"
+          \`\`\`
 
           Profiles stay in \`~/.claude-switch\`.
           EOF
-          )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-files/* --clobber
-            gh release edit "$TAG" --notes "$NOTES"
+            gh release edit "$TAG" --notes-file notes.md --title "Claude Switcher $TAG"
           else
-            gh release create "$TAG" release-files/* --title "$TAG" --notes "$NOTES"
+            gh release create "$TAG" release-files/* --title "Claude Switcher $TAG" --notes-file notes.md
+          fi
+      - name: Update in-app update feed (release/version.json on main)
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          MAIN_VER=$(node -p "require('./package.json').version")
+          if [ "$MAIN_VER" != "$VER" ]; then
+            echo "main is at v$MAIN_VER, release is v$VER — not touching the feed."
+            exit 0
+          fi
+          node scripts/write-manifest.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add release/version.json update-config.json
+          if git diff --cached --quiet; then
+            echo "Feed already up to date."
+          else
+            git commit -m "Update release manifest for v${VER} [skip ci]"
+            git push origin HEAD:main
           fi

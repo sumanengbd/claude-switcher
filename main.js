@@ -46,7 +46,12 @@ const APP_NAME = 'Claude Switcher';
 const iconIco = path.join(__dirname, 'assets', 'icon.ico');
 const iconPng = path.join(__dirname, 'assets', 'icon.png');
 const ICON_PATH = process.platform === 'win32' && fs.existsSync(iconIco) ? iconIco : iconPng;
-const TRAY_ICON_PATH = path.join(__dirname, 'assets', 'icon-32.png');
+const IS_MAC = process.platform === 'darwin';
+// macOS menu bar icons are 18pt; tray-mac@2x.png is picked up automatically on Retina.
+const TRAY_ICON_PATH = IS_MAC
+  ? path.join(__dirname, 'assets', 'tray-mac.png')
+  : path.join(__dirname, 'assets', 'icon-32.png');
+const TRAY_PLACE = IS_MAC ? 'menu bar' : 'tray';
 
 let mainWindow = null;
 let tray = null;
@@ -217,12 +222,69 @@ function maybeUsageAlerts(profiles) {
 }
 
 function applyStartupSetting(enabled) {
+  if (IS_MAC) {
+    app.setLoginItemSettings({
+      openAtLogin: !!enabled,
+      openAsHidden: !!readSettings().startMinimizedToTray
+    });
+    return;
+  }
   app.setLoginItemSettings({
     openAtLogin: !!enabled,
     path: process.execPath,
     args: ['.'],
     openAsHidden: !!readSettings().startMinimizedToTray
   });
+}
+
+function wasOpenedAtLogin() {
+  try {
+    const info = app.getLoginItemSettings();
+    // macOS 13+ no longer reports wasOpenedAtLogin reliably; fall back to the flag we pass.
+    return !!(info.wasOpenedAtLogin || info.wasOpenedAsHidden || process.argv.includes('--hidden'));
+  } catch {
+    return false;
+  }
+}
+
+function buildAppMenu() {
+  if (!IS_MAC) return; // Windows keeps its existing (hidden) default menu.
+  // Without an app menu, Cmd+C / Cmd+V / Cmd+Q do nothing on macOS.
+  const template = [
+    {
+      label: APP_NAME,
+      submenu: [
+        { role: 'about' },
+        {
+          label: 'Check for Updates…',
+          click: () => {
+            showMainWindow();
+            if (mainWindow) mainWindow.webContents.executeJavaScript("document.getElementById('btnCheckUpdate')?.click()").catch(() => {});
+          }
+        },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        {
+          label: `Quit ${APP_NAME}`,
+          accelerator: 'Command+Q',
+          click: () => {
+            isQuitting = true;
+            app.quit();
+          }
+        }
+      ]
+    },
+    { role: 'editMenu' },
+    {
+      label: 'View',
+      submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'togglefullscreen' }]
+    },
+    { role: 'windowMenu' }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 function registerHotkeys() {
@@ -351,7 +413,7 @@ function createWindow() {
   mainWindow.loadURL(`http://127.0.0.1:${PORT}/`);
 
   mainWindow.once('ready-to-show', () => {
-    if (settings.startMinimizedToTray && app.getLoginItemSettings().wasOpenedAtLogin) {
+    if (settings.startMinimizedToTray && wasOpenedAtLogin()) {
       mainWindow.hide();
     } else {
       mainWindow.show();
@@ -362,7 +424,7 @@ function createWindow() {
     if (!isQuitting) {
       event.preventDefault();
       mainWindow.hide();
-      notify(APP_NAME, 'Still running in the tray. Click the icon to open again.');
+      notify(APP_NAME, `Still running in the ${TRAY_PLACE}. Click the icon to open again.`);
     }
   });
 
@@ -374,6 +436,7 @@ function createWindow() {
 
 function createTray() {
   tray = new Tray(getTrayIcon());
+  if (IS_MAC) tray.setIgnoreDoubleClickEvents(true);
   tray.setToolTip(APP_NAME);
   tray.on('click', () => showMainWindow());
   tray.on('double-click', () => showMainWindow());
@@ -441,10 +504,12 @@ function wireIpc() {
       throw new Error('Download URL mismatch — refresh and try again');
     }
 
-    const dest = path.join(
-      app.getPath('temp'),
-      `Claude-Switcher-Setup-${check.remoteVersion}.exe`
-    );
+    const urlName = decodeURIComponent(path.basename(new URL(url).pathname)) || '';
+    const fallbackName = IS_MAC
+      ? `Claude-Switcher-${check.remoteVersion}-mac.dmg`
+      : `Claude-Switcher-Setup-${check.remoteVersion}.exe`;
+    const safeName = /^[\w.\- ]+$/.test(urlName) ? urlName : fallbackName;
+    const dest = path.join(IS_MAC ? app.getPath('downloads') : app.getPath('temp'), safeName);
     try {
       if (fs.existsSync(dest)) fs.unlinkSync(dest);
     } catch (_) {}
@@ -457,7 +522,14 @@ function wireIpc() {
 
     const openErr = await shell.openPath(dest);
     if (openErr) throw new Error(openErr);
-    notify(APP_NAME, 'Installer opened. Finish setup to update, then relaunch.');
+    if (IS_MAC) {
+      notify(
+        APP_NAME,
+        'Update downloaded. Quit Claude Switcher, drag the new app into Applications (Replace), then open it.'
+      );
+    } else {
+      notify(APP_NAME, 'Installer opened. Finish setup to update, then relaunch.');
+    }
     return { ok: true, path: dest, version: check.remoteVersion };
   });
 }
@@ -472,8 +544,11 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => showMainWindow());
+  // macOS: clicking the Dock icon re-opens the hidden window.
+  app.on('activate', () => showMainWindow());
 
   app.whenReady().then(async () => {
+    buildAppMenu();
     wireIpc();
     await startServer({ openBrowser: false });
     const settings = readSettings();

@@ -109,6 +109,7 @@ button { cursor: pointer; }
 .titlebar-right,
 body.is-mac .window-controls { display: none; }
 body.is-mac .titlebar { padding-left: 78px; }
+body.is-mac .win-only { display: none !important; }
 
 .window-controls,
 .win-btn,

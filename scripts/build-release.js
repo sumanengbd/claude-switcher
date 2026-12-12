@@ -40,25 +40,11 @@ if (githubRepo) {
   downloadUrl = `https://github.com/${githubRepo}/releases/download/v${version}/${setupName}`;
 }
 
-const manifest = {
-  version,
-  name: 'Claude Switcher',
-  notes: `Claude Switcher v${version}`,
-  downloadUrl,
-  publishedAt: new Date().toISOString()
-};
-
+// Local Windows build only produces the .exe; CI rewrites this with macOS links too.
+const { writeManifest } = require('./write-manifest');
+const manifest = writeManifest({ winOnly: true });
 const releaseDir = path.join(root, 'release');
-fs.mkdirSync(releaseDir, { recursive: true });
-fs.writeFileSync(path.join(releaseDir, 'version.json'), JSON.stringify(manifest, null, 2) + '\n');
 fs.writeFileSync(path.join(outDir, 'version.json'), JSON.stringify(manifest, null, 2) + '\n');
-
-if (githubRepo) {
-  const updateConfig = {
-    manifestUrl: `https://raw.githubusercontent.com/${githubRepo}/main/release/version.json`
-  };
-  fs.writeFileSync(path.join(root, 'update-config.json'), JSON.stringify(updateConfig, null, 2) + '\n');
-}
 
 const uploadDir = path.join(outDir, 'upload');
 fs.mkdirSync(uploadDir, { recursive: true });

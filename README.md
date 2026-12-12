@@ -2,32 +2,60 @@
 
 Multi-account manager for Claude Desktop. Switch profiles, track usage, lean backups, and check for updates from GitHub Releases.
 
-**Platforms**
-- **Windows** — fully supported (Setup.exe on GitHub Releases)
-- **macOS** — Node engine + symlinks; `.dmg` is built by GitHub Actions on `macos-latest` (unsigned — right-click → Open the first time)
-
 ## Download
 
-Latest installer: **[Releases](https://github.com/sumanengbd/claude-switcher/releases)**
+All installers are on **[Releases](https://github.com/sumanengbd/claude-switcher/releases/latest)**.
 
-Direct (v1.2.9): [Claude-Switcher-Setup-1.2.9.exe](https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.9/Claude-Switcher-Setup-1.2.9.exe)
+| Platform | File |
+| --- | --- |
+| Windows 10/11 | `Claude-Switcher-Setup-<version>.exe` (or the Portable `.exe`) |
+| macOS — Apple Silicon (M1–M4) | `Claude-Switcher-<version>-mac-arm64.dmg` |
+| macOS — Intel | `Claude-Switcher-<version>-mac-x64.dmg` |
 
-macOS DMG (from CI): [Claude-Switcher-1.2.9-mac.dmg](https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.9/Claude-Switcher-1.2.9-mac.dmg)
+### First launch on macOS
+
+The Mac build is ad-hoc signed but not notarized by Apple, so Gatekeeper blocks the first open:
+
+1. Open the DMG and drag **Claude Switcher** into **Applications**.
+2. Open it once (you'll see a warning), then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+Or, in Terminal:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Claude Switcher.app"
+```
+
+On first usage refresh macOS may ask to let `security` read **Claude Safe Storage** from your Keychain — click **Always Allow** to see live 5h / 7d usage (otherwise the app falls back to Claude's local usage history).
+
+## How it works
+
+| | Windows | macOS |
+| --- | --- | --- |
+| Claude Desktop data | `%APPDATA%\Claude` (junction) | `~/Library/Application Support/Claude` (symlink) |
+| Engine | `ClaudeSwitch.ps1` (PowerShell) | `lib/claude-engine.js` (Node) |
+| Claude Code login | `~/.claude/.credentials.json` | Keychain item `Claude Code-credentials` |
+| Hotkeys | Ctrl+Alt+1…9 | ⌘⌥1…9 |
+
+Profiles live in `~/.claude-switch` on both platforms.
 
 ## Develop
 
-```powershell
+```bash
 npm install
 npm start
 ```
 
 ## Build & publish
 
-```powershell
-npm run dist
-git tag v1.2.9
-git push origin v1.2.9
-# GitHub Actions builds Windows + macOS and publishes the Release
+Push a version tag — GitHub Actions builds Windows and macOS (arm64 + x64), publishes the Release, and updates `release/version.json` (the in-app update feed):
+
+```bash
+# bump "version" in package.json first
+git commit -am "Release vX.Y.Z"
+git tag vX.Y.Z
+git push origin main vX.Y.Z
 ```
+
+Local builds: `npm run dist` (Windows) · `npm run dist:mac` (on a Mac).
 
 See [SHARE.md](SHARE.md) for the full release checklist.

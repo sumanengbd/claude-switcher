@@ -16,6 +16,7 @@ const {
 } = require('./lib/powershell');
 const { storeRoot } = require('./lib/paths');
 const claudeEngine = require('./lib/claude-engine');
+const { zipDirContents, unzipTo } = require('./lib/archive');
 
 const ROOT = __dirname;
 const UI_ROOT = path.join(ROOT, 'ui');
@@ -388,9 +389,14 @@ function pruneBackups(backupsDir, keep) {
   }
 }
 
+// Stage folders currently in use (e.g. an unzipped restore). cleanBackupStages()
+// must not delete these: restoreBackup() takes a safety backup mid-restore.
+const activeStages = new Set();
+
 function cleanBackupStages() {
   try {
     for (const ent of fs.readdirSync(STORE)) {
+      if (activeStages.has(path.join(STORE, ent))) continue;
       if (/^\.backup-stage-/.test(ent)) {
         fs.rmSync(path.join(STORE, ent), { recursive: true, force: true });
       }
@@ -427,18 +433,7 @@ function copyPathSafe(src, dest) {
 }
 
 function zipStage(stageDir, destZip) {
-  if (fs.existsSync(destZip)) fs.unlinkSync(destZip);
-  const r = spawnPowerShellSync(
-    [
-      '-NoProfile',
-      '-Command',
-      `$ErrorActionPreference='Stop'; Compress-Archive -Path '${stageDir.replace(/'/g, "''")}\\*' -DestinationPath '${destZip.replace(/'/g, "''")}' -Force`
-    ],
-    { timeout: 120_000 }
-  );
-  if (r.status !== 0) {
-    throw new Error((r.stderr || r.stdout || 'Zip failed').trim());
-  }
+  zipDirContents(stageDir, destZip);
 }
 
 function backupProfiles({ profileName = null } = {}) {
@@ -672,19 +667,15 @@ function unzipToStage(zipPath) {
   const stage = path.join(STORE, `.backup-stage-${Date.now()}-${process.pid}`);
   cleanBackupStages();
   fs.mkdirSync(stage, { recursive: true });
-  const r = spawnPowerShellSync(
-    [
-      '-NoProfile',
-      '-Command',
-      `$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${stage.replace(/'/g, "''")}' -Force`
-    ],
-    { timeout: 180_000 }
-  );
-  if (r.status !== 0) {
+  activeStages.add(stage);
+  try {
+    unzipTo(zipPath, stage);
+  } catch (err) {
+    activeStages.delete(stage);
     try {
       fs.rmSync(stage, { recursive: true, force: true });
     } catch (_) {}
-    throw new Error((r.stderr || r.stdout || 'Unzip failed').trim());
+    throw err;
   }
   return stage;
 }
@@ -783,6 +774,9 @@ async function restoreBackup({
     for (const job of jobs) {
       const src = path.join(profilesRoot, job.srcName);
       const dest = path.join(STORE, 'profiles', job.destName);
+      if (!fs.existsSync(src)) {
+        throw new Error(`Backup contents for '${job.srcName}' went missing — nothing was replaced.`);
+      }
       fs.mkdirSync(path.join(STORE, 'profiles'), { recursive: true });
       if (fs.existsSync(dest)) rmProfileDir(dest);
       fs.mkdirSync(dest, { recursive: true });
@@ -810,6 +804,7 @@ async function restoreBackup({
       note: 'Restored managed profile folders only. Switch to a profile to use restored login data.'
     };
   } finally {
+    activeStages.delete(stage);
     try {
       fs.rmSync(stage, { recursive: true, force: true });
     } catch (_) {}
@@ -853,6 +848,10 @@ function launchClaudeCode(profileName) {
     fs.copyFileSync(paths.codeCredsPath, path.join(configDir, '.credentials.json'));
   }
 
+  if (process.platform !== 'win32') {
+    return launchClaudeCodeUnix(profileName, configDir);
+  }
+
   const claudeCmd =
     [path.join(process.env.USERPROFILE || '', '.local', 'bin', 'claude.exe'), 'claude'].find(
       (c) => (c === 'claude' ? true : fs.existsSync(c))
@@ -872,6 +871,55 @@ Write-Host "CLAUDE_CONFIG_DIR=$env:CLAUDE_CONFIG_DIR"
   ).unref();
 
   return { ok: true, configDir };
+}
+
+function shQuote(v) {
+  return `'${String(v).replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * macOS / Linux: write a small .command script and open it in Terminal.
+ * Using `open` on a .command file needs no Automation (AppleScript) permission.
+ */
+function launchClaudeCodeUnix(profileName, configDir) {
+  const home = require('os').homedir();
+  const candidates = [
+    path.join(home, '.local', 'bin', 'claude'),
+    path.join(home, '.claude', 'local', 'claude'),
+    '/opt/homebrew/bin/claude',
+    '/usr/local/bin/claude'
+  ];
+  const claudeCmd = candidates.find((c) => fs.existsSync(c)) || 'claude';
+  const runtime = path.join(STORE, 'runtime');
+  fs.mkdirSync(runtime, { recursive: true });
+  const safe = String(profileName).replace(/[^a-zA-Z0-9_-]/g, '_') || 'profile';
+  const script = path.join(runtime, `claude-code-${safe}.command`);
+  const body = `#!/bin/zsh -l
+export CLAUDE_CONFIG_DIR=${shQuote(configDir)}
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+cd "$HOME"
+clear
+printf '\\033[36mClaude Switcher → profile %s\\033[0m\\n' ${shQuote(profileName)}
+echo "CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR"
+if [ -x ${shQuote(claudeCmd)} ] || command -v ${shQuote(claudeCmd)} >/dev/null 2>&1; then
+  exec ${shQuote(claudeCmd)}
+else
+  echo "Claude Code CLI not found. Install it: https://docs.claude.com/en/docs/claude-code"
+  exec "$SHELL" -l
+fi
+`;
+  fs.writeFileSync(script, body, { encoding: 'utf8', mode: 0o755 });
+  try {
+    fs.chmodSync(script, 0o755);
+  } catch (_) {}
+
+  if (process.platform === 'darwin') {
+    spawn('open', ['-a', 'Terminal', script], { detached: true, stdio: 'ignore' }).unref();
+  } else {
+    const term = ['x-terminal-emulator', 'gnome-terminal', 'konsole', 'xterm'][0];
+    spawn(term, ['-e', script], { detached: true, stdio: 'ignore' }).unref();
+  }
+  return { ok: true, configDir, script };
 }
 
 async function handleApi(req, res, pathname) {

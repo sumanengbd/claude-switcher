@@ -83,7 +83,7 @@
       <ol class="wizard-steps">
         <li><strong>Adopt</strong> your current Claude login as the first instance.</li>
         <li><strong>Add</strong> another account with a fresh sign-in when you need it.</li>
-        <li>Use <strong>▶</strong> or tray / hotkeys (<code>Ctrl+Alt+1..9</code>) to switch.</li>
+        <li>Use <strong>▶</strong> or <span data-mac="menu bar">tray</span> / hotkeys (<code data-mac="⌘⌥1..9">Ctrl+Alt+1..9</code>) to switch.</li>
       </ol>
       <label class="field-label" for="wizardName">Name for your current account</label>
       <input id="wizardName" class="field-control" value="Personal" />
@@ -169,12 +169,12 @@
         <h2>Settings</h2>
         <button class="icon-btn modal-close" data-close="settingsModal" type="button">✕</button>
       </div>
-      <label class="check-row"><input type="checkbox" id="setStartWindows" /><span>Start with Windows</span></label>
-      <label class="check-row"><input type="checkbox" id="setStartMinimized" /><span>Start minimized to tray</span></label>
-      <label class="check-row"><input type="checkbox" id="setHotkeys" /><span>Enable hotkeys (Ctrl+Alt+1…9)</span></label>
-      <label class="check-row"><input type="checkbox" id="setUsageAlert" checked /><span>Usage alerts (tray toast)</span></label>
-      <label class="check-row"><input type="checkbox" id="setTrayBadge" checked /><span>Show 5h % on tray icon (taskbar ^ notification area)</span></label>
-      <p class="help">Pin Claude Switcher in the overflow so the badge stays visible next to the ^ arrow.</p>
+      <label class="check-row"><input type="checkbox" id="setStartWindows" /><span data-mac="Open at login">Start with Windows</span></label>
+      <label class="check-row"><input type="checkbox" id="setStartMinimized" /><span data-mac="Start hidden in the menu bar">Start minimized to tray</span></label>
+      <label class="check-row"><input type="checkbox" id="setHotkeys" /><span data-mac="Enable hotkeys (⌘⌥1…9)">Enable hotkeys (Ctrl+Alt+1…9)</span></label>
+      <label class="check-row"><input type="checkbox" id="setUsageAlert" checked /><span data-mac="Usage alerts (notifications)">Usage alerts (tray toast)</span></label>
+      <label class="check-row win-only"><input type="checkbox" id="setTrayBadge" checked /><span>Show 5h % on tray icon (taskbar ^ notification area)</span></label>
+      <p class="help win-only">Pin Claude Switcher in the overflow so the badge stays visible next to the ^ arrow.</p>
       <label class="field-label" for="setAlertThreshold">Usage alert threshold (%)</label>
       <input id="setAlertThreshold" class="field-control" type="number" min="50" max="100" value="85" />
       <label class="check-row"><input type="checkbox" id="setAutoSwitch" /><span>Auto-switch when usage exceeds threshold</span></label>
@@ -192,11 +192,11 @@
       <input id="setBackupKeep" class="field-control" type="number" min="1" max="30" value="5" />
       <label class="field-label" for="setBackupCloudDir">Cloud backup folder (optional)</label>
       <div class="path-row">
-        <input id="setBackupCloudDir" class="field-control" type="text" placeholder="e.g. OneDrive\Claude Switcher Backups" />
+        <input id="setBackupCloudDir" class="field-control" type="text" placeholder="e.g. OneDrive\Claude Switcher Backups" data-mac-placeholder="e.g. ~/Library/CloudStorage/GoogleDrive-…/Claude Switcher Backups" />
         <button class="btn btn-ghost" type="button" id="btnPickCloudDir">Browse…</button>
       </div>
-      <p class="help">New backups (and share packs) are copied here. Point at OneDrive, Google Drive, or any synced folder.</p>
-      <p class="help">Updates come from <strong>GitHub Releases</strong> automatically (Check update in the footer). Windows Setup exe is published there; macOS builds require packaging on a Mac (`npm run dist:mac`).</p>
+      <p class="help">New backups (and share packs) are copied here. Point at <span data-mac="iCloud Drive, Google Drive, Dropbox">OneDrive, Google Drive</span>, or any synced folder.</p>
+      <p class="help">Updates come from <strong>GitHub Releases</strong> automatically (Check update in the footer). Windows gets the Setup .exe; macOS gets a .dmg for Apple Silicon and Intel.</p>
       <div class="help" id="settingsAbout"></div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="settingsModal" type="button">Close</button>
