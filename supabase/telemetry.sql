@@ -183,8 +183,10 @@ grant execute on function public.cs_track(uuid, text, text, text, text, int) to 
 -- ---------- called by the stats page ----------
 
 -- Returns aggregates, or {"error": ...}. Errors are returned (not raised) so the
--- failed-guess counters are saved. 5 wrong keys per sender per 15 minutes,
--- 100 wrong keys in total per hour.
+-- failed-guess counters are saved. 5 wrong keys within 2 minutes lock that sender
+-- out for 30 seconds; 100 wrong keys in total per hour lock everyone out until the
+-- hour ends. Error replies include retry_after (seconds) and attempts_left so the
+-- stats page can show a countdown.
 create or replace function public.cs_stats(p_key text)
 returns json
 language plpgsql
@@ -192,23 +194,37 @@ security definer
 set search_path = public
 as $$
 declare
-  k      text;
-  who    text := cs_client_hash();
-  win    text := floor(extract(epoch from now()) / 900)::bigint::text;
-  hr     text := to_char(now() at time zone 'utc', 'YYYYMMDDHH24');
-  today  date := (now() at time zone 'utc')::date;
-  result json;
+  k       text;
+  who     text := cs_client_hash();
+  ep      double precision := extract(epoch from now());
+  hr      text := to_char(now() at time zone 'utc', 'YYYYMMDDHH24');
+  hr_s    int := greatest(1, ceil(3600 - (ep - floor(ep / 3600) * 3600))::int);
+  today   date := (now() at time zone 'utc')::date;
+  lock_to timestamptz;
+  fails   int;
+  result  json;
 begin
-  if coalesce((select count from cs_throttle where key = 'sf:' || who || ':' || win and expires_at > now()), 0) >= 5
-     or coalesce((select count from cs_throttle where key = 'gsf:' || hr and expires_at > now()), 0) >= 100 then
-    return json_build_object('error', 'too many attempts');
+  select expires_at into lock_to from cs_throttle where key = 'lock:' || who and expires_at > now();
+  if lock_to is not null then
+    return json_build_object('error', 'too many attempts', 'attempts_left', 0,
+      'retry_after', greatest(1, ceil(extract(epoch from lock_to - now()))::int));
+  end if;
+  if coalesce((select count from cs_throttle where key = 'gsf:' || hr and expires_at > now()), 0) >= 100 then
+    return json_build_object('error', 'too many attempts', 'attempts_left', 0, 'retry_after', hr_s);
   end if;
 
   select stats_key into k from cs_admin where id = 1;
   if k is null or p_key is null or p_key is distinct from k then
-    perform cs_bump('sf:' || who || ':' || win, interval '1 hour');
+    fails := cs_bump('sf:' || who, interval '2 minutes');
     perform cs_bump('gsf:' || hr, interval '2 hours');
-    return json_build_object('error', 'invalid stats key');
+    if fails >= 5 then
+      delete from cs_throttle where key = 'sf:' || who;
+      insert into cs_throttle (key, count, expires_at)
+      values ('lock:' || who, 1, now() + interval '30 seconds')
+      on conflict (key) do update set expires_at = excluded.expires_at;
+      return json_build_object('error', 'invalid stats key', 'attempts_left', 0, 'retry_after', 30);
+    end if;
+    return json_build_object('error', 'invalid stats key', 'attempts_left', 5 - fails, 'retry_after', 0);
   end if;
 
   select json_build_object(

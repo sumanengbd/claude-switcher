@@ -52,7 +52,7 @@ IP addresses are not stored: to block spam, the server keeps only a salted one-w
 Maintainers: the database setup is in `supabase/telemetry.sql`. Put the project's public anon key in with
 `node scripts/set-telemetry-key.js <anon key>`. The phone dashboard is `docs/stats/` (it asks for the private key in the `cs_admin` table).
 The database drops malformed pings, limits new installs per sender (20/day) and in total (500/hour), and
-locks out a sender after 5 wrong stats keys in 15 minutes. Stats keys must be at least 10 characters.
+locks out a sender for 30 seconds after 5 wrong stats keys within 2 minutes. Stats keys must be at least 10 characters.
 
 ## Develop
 

@@ -177,6 +177,8 @@
     .field button svg { width: 18px; height: 18px; }
     .error { color: var(--critical); font-size: 13px; margin-top: 10px; min-height: 18px; }
     .login .note { font-size: 12px; color: var(--text-3); margin-top: 14px; }
+    .btn.primary:disabled { opacity: 0.7; cursor: not-allowed; font-variant-numeric: tabular-nums; }
+    .field input:disabled { opacity: 0.6; }
 
     @media (max-width: 1080px) {
       .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -372,6 +374,39 @@
       setTimeout(() => $('keyInput').focus(), 50);
     }
 
+    // Countdown shown on the key screen while the server has this network locked out.
+    const LOCK_KEY = 'cs-stats-lock-until';
+    let lockTimer = null;
+    function startLockout(seconds) {
+      const until = Date.now() + seconds * 1000;
+      localStorage.setItem(LOCK_KEY, String(until));
+      $('btnSave').disabled = true;
+      $('keyInput').disabled = true;
+      clearInterval(lockTimer);
+      const tick = () => {
+        const ms = until - Date.now();
+        if (ms <= 0) {
+          clearInterval(lockTimer);
+          localStorage.removeItem(LOCK_KEY);
+          $('btnSave').disabled = false;
+          $('keyInput').disabled = false;
+          $('btnSave').textContent = 'Open dashboard';
+          $('loginError').textContent = 'You can try again now.';
+          $('keyInput').focus();
+          return;
+        }
+        const s = Math.ceil(ms / 1000);
+        $('btnSave').textContent = `Wait ${s}s`;
+      };
+      tick();
+      lockTimer = setInterval(tick, 250);
+    }
+    function resumeLockout() {
+      const until = Number(localStorage.getItem(LOCK_KEY)) || 0;
+      if (until > Date.now()) startLockout(Math.ceil((until - Date.now()) / 1000));
+      else localStorage.removeItem(LOCK_KEY);
+    }
+
     function showApp() {
       $('login').classList.add('hidden');
       $('app').classList.remove('hidden');
@@ -406,14 +441,26 @@
       const body = await res.json().catch(() => null);
       // The server answers wrong keys and lockouts with {"error": ...}.
       if (res.ok && body && body.error) {
-        if (/too many/i.test(body.error)) {
-          const msg = 'Too many wrong keys from this network. Wait 15 minutes, then try again.';
-          if (!appVisible) return showLogin(msg);
-          $('updated').textContent = msg;
-          return;
-        }
+        const wait = Number(body.retry_after) || 0;
         localStorage.removeItem(STORE_KEY);
-        return showLogin('That stats key did not work. Check it and try again.');
+        if (/too many/i.test(body.error)) {
+          if (appVisible) {
+            $('updated').textContent = `Locked: too many wrong keys. Try again in ${wait}s.`;
+            return;
+          }
+          showLogin('Too many wrong keys.');
+          return startLockout(wait || 30);
+        }
+        const left = Number(body.attempts_left);
+        if (wait > 0) {
+          showLogin('Wrong key.');
+          return startLockout(wait);
+        }
+        return showLogin(
+          Number.isFinite(left)
+            ? `Wrong key. ${left} ${left === 1 ? 'try' : 'tries'} left before a 30-second wait.`
+            : 'That stats key did not work. Check it and try again.'
+        );
       }
       if (!res.ok) {
         if (body && /invalid stats key/i.test(body.message || '')) {
@@ -693,6 +740,7 @@
     /* ---------- events ---------- */
 
     $('btnSave').addEventListener('click', () => {
+      if ($('btnSave').disabled) return;
       const v = $('keyInput').value.trim();
       if (!v) { $('loginError').textContent = 'Enter your stats key.'; return; }
       localStorage.setItem(STORE_KEY, v);
@@ -724,7 +772,7 @@
       updateAgo();
       if (!document.hidden && data && Date.now() - lastLoaded > 5 * 60_000) load();
     }, 30_000);
-    load();
+    load().finally(resumeLockout);
   </script>
 </body>
 </html>
