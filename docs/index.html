@@ -7,6 +7,7 @@
   <meta name="description" content="Claude Switcher is a free desktop app for Windows and macOS that lets you switch between Claude Desktop and Claude Code accounts without signing out. Track usage, auto-switch at limits, and back up profiles." />
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+  <meta name="author" content="Suman Ali" />
   <meta property="og:title" content="Claude Switcher" />
   <meta property="og:description" content="Switch between Claude accounts without signing out. Free for Windows and macOS." />
   <meta property="og:type" content="website" />
@@ -155,18 +156,58 @@
     .step p { margin: 0; color: var(--text-2); font-size: 15px; }
 
     /* Downloads */
-    .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .dl-grid .dl-card { flex-direction: column; align-items: flex-start; text-align: left; }
-    .dl-grid .dl-card .btn { width: 100%; margin-top: 4px; }
-    .dl-info p { white-space: normal; }
-    .dl-card { display: flex; gap: 16px; align-items: center; padding: 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
-    .dl-card.recommended { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); box-shadow: 0 0 0 3px var(--brand-soft); }
-    .os-ico { width: 48px; height: 48px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; flex: none; }
-    .os-ico svg { width: 24px; height: 24px; }
-    .dl-info { flex: 1; min-width: 0; }
-    .dl-info h3 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .dl-info p { margin: 2px 0 0; font-size: 13px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dl-note { text-align: center; margin-top: 18px; font-size: 14px; color: var(--text-3); }
+    .dl-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+    .dl-feature { position: relative; overflow: hidden; border-radius: 24px; padding: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; }
+    .dl-feature::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(420px 220px at 100% 0%, var(--brand-soft), transparent 70%), radial-gradient(rgba(0,0,0,.05) 1px, transparent 1px) 0 0 / 18px 18px;
+      -webkit-mask-image: linear-gradient(to bottom, #000, transparent 60%); mask-image: linear-gradient(to bottom, #000, transparent 60%); }
+    @media (prefers-color-scheme: dark) { .dl-feature::before { background: radial-gradient(420px 220px at 100% 0%, var(--brand-soft), transparent 70%), radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 18px 18px; } }
+    .dl-feature > * { position: relative; }
+    .dl-top { display: flex; gap: 18px; align-items: center; }
+    .dl-os { width: 68px; height: 68px; border-radius: 18px; display: grid; place-items: center; flex: none; color: #fff;
+      background: linear-gradient(135deg, var(--brand), #e7a25d); box-shadow: 0 12px 28px color-mix(in srgb, var(--brand) 35%, transparent); }
+    .dl-os svg { width: 32px; height: 32px; }
+    .dl-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent);
+      padding: 3px 10px; border-radius: 99px; margin-bottom: 6px; }
+    .dl-chip.soon { color: var(--brand); background: var(--brand-soft); }
+    .dl-chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .dl-feature h3 { margin: 0; font-size: 26px; letter-spacing: -0.02em; line-height: 1.15; }
+    .dl-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 22px; }
+    .fact { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); padding: 6px 11px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+    .fact b { color: var(--text); font-weight: 600; }
+    .dl-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .dl-actions .btn.primary { flex: 1 1 260px; }
+    .dl-actions small { color: var(--text-3); font-size: 13px; }
+    .notes { margin-top: 26px; padding-top: 22px; border-top: 1px dashed var(--line); }
+    .notes h4 { margin: 0 0 12px; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .notes h4 a { font-size: 13px; font-weight: 600; color: var(--brand); text-decoration: none; white-space: nowrap; }
+    .notes h4 a:hover { text-decoration: underline; }
+    .notes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+    .notes li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: 14px; color: var(--text-2); line-height: 1.45; }
+    .notes li::before { content: ""; width: 18px; height: 18px; margin-top: 1px; border-radius: 6px; background: var(--brand-soft)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d97757' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 12px no-repeat; }
+    .notes li b { color: var(--text); font-weight: 600; }
+    .notes.loading li { color: transparent; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; border-radius: 6px; animation: skel 1.2s linear infinite; }
+    .notes.loading li::before { visibility: hidden; }
+    @keyframes skel { to { background-position: -200% 0; } }
+
+    .dl-side { display: grid; gap: 20px; align-content: start; }
+    .side-card { border-radius: 20px; padding: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+    .side-card h4 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
+    .plat { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+    .plat:first-of-type { border-top: 0; padding-top: 0; }
+    .plat .os-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; }
+    .plat .os-ico svg { width: 20px; height: 20px; }
+    .plat b { display: block; font-size: 15px; }
+    .plat span { font-size: 12.5px; color: var(--text-3); }
+    .plat .btn { height: 36px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
+    .plat .btn.soon { color: var(--text-3); box-shadow: none; }
+    .install { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 12px; }
+    .install li { counter-increment: s; display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; color: var(--text-2); }
+    .install li::before { content: counter(s); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--text); color: var(--bg); }
+    .install b { color: var(--text); }
+    .dl-note { text-align: center; margin-top: 22px; font-size: 14px; color: var(--text-3); }
     .dl-note a { color: var(--text-2); }
 
     /* FAQ */
@@ -180,12 +221,63 @@
     .faq .ans p { margin: 0 0 8px; }
     code { font-family: var(--mono); font-size: .88em; background: var(--surface-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; word-break: break-word; }
 
-    /* CTA band */
-    .band { border-radius: 24px; padding: 48px 32px; text-align: center; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
-      background-image: radial-gradient(600px 200px at 50% 0%, var(--brand-soft), transparent); }
-    .band h2 { margin-top: 0; }
-    .band .section-lead { margin: 0 auto 24px; }
-    .band .cta { justify-content: center; }
+    /* CTA band: always dark, with a live switching visual */
+    .band { position: relative; overflow: hidden; isolation: isolate; border-radius: 28px; padding: 56px; color: #f4f1ec;
+      background: #15120f; border: 1px solid rgba(255, 255, 255, .06); box-shadow: 0 30px 80px rgba(20, 14, 8, .28);
+      display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 48px; align-items: center; }
+    .band::before { content: ""; position: absolute; inset: 0; z-index: -1;
+      background:
+        radial-gradient(520px 320px at 0% 0%, rgba(217, 119, 87, .38), transparent 70%),
+        radial-gradient(460px 300px at 100% 100%, rgba(231, 162, 93, .22), transparent 70%),
+        radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px) 0 0 / 22px 22px; }
+    .band::after { content: ""; position: absolute; z-index: -1; width: 280px; height: 280px; border-radius: 50%; right: 12%; top: -120px;
+      background: radial-gradient(closest-side, rgba(217, 119, 87, .35), transparent); filter: blur(10px); animation: band-float 9s ease-in-out infinite alternate; }
+    @keyframes band-float { to { transform: translate(-60px, 90px) scale(1.15); } }
+    .band-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #f0a585;
+      padding: 6px 12px; border-radius: 99px; background: rgba(217, 119, 87, .14); border: 1px solid rgba(217, 119, 87, .3); }
+    .band-eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, .18); }
+    .band h2 { margin: 18px 0 14px; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.04; letter-spacing: -0.035em; color: #fff; }
+    .band h2 span { display: block; background: linear-gradient(90deg, #f0a585, #e7a25d, #d97757, #f0a585); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite; }
+    .band p { margin: 0 0 26px; color: rgba(244, 241, 236, .72); font-size: 17px; max-width: 460px; }
+    .band .cta { justify-content: flex-start; }
+    .band .btn:not(.primary) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .16); color: #f4f1ec; box-shadow: none; }
+    .band .btn:not(.primary):hover { background: rgba(255, 255, 255, .12); }
+    .band .btn.primary { background: #d97757; border-color: #d97757; color: #fff; box-shadow: 0 10px 30px rgba(217, 119, 87, .35); }
+    .band .btn.primary:hover { background: #c4633f; border-color: #c4633f; }
+    .checks { list-style: none; padding: 0; margin: 24px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: rgba(244, 241, 236, .78); }
+    .checks li { display: inline-flex; align-items: center; gap: 8px; }
+    .checks svg { width: 16px; height: 16px; color: #34c46c; flex: none; }
+
+    /* Live switching visual */
+    .swap { position: relative; display: grid; gap: 10px; padding: 18px; border-radius: 20px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .09);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    .swap-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgba(244, 241, 236, .55); margin-bottom: 2px; }
+    .swap-head b { color: #f4f1ec; font-weight: 600; }
+    .acc { --c: #8b5cf6; display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px;
+      background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .07); transition: background .45s var(--ease), border-color .45s, transform .45s var(--ease), box-shadow .45s; }
+    .acc.on { background: color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, .03)); border-color: color-mix(in srgb, var(--c) 60%, transparent);
+      box-shadow: 0 12px 30px color-mix(in srgb, var(--c) 22%, transparent); transform: translateX(-6px) scale(1.02); }
+    .acc-av { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-weight: 700; color: #fff; background: var(--c); font-size: 15px; transition: transform .45s var(--ease); }
+    .acc.on .acc-av { transform: rotate(-6deg); }
+    .acc-name { font-weight: 600; font-size: 15px; color: #fff; }
+    .acc-meta { font-size: 12px; color: rgba(244, 241, 236, .55); margin-top: 1px; }
+    .acc-bar { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .08); margin-top: 7px; overflow: hidden; }
+    .acc-bar i { display: block; height: 100%; width: var(--u); border-radius: inherit; background: #3b82f6; transition: width .8s var(--ease); }
+    .acc-state { font-size: 12px; font-weight: 600; color: rgba(244, 241, 236, .45); display: inline-flex; align-items: center; gap: 6px; min-width: 76px; justify-content: flex-end; }
+    .acc.on .acc-state { color: #34c46c; }
+    .acc.on .acc-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #34c46c; animation: d-pulse 2s infinite; box-shadow: 0 0 0 0 rgba(52, 196, 108, .6); }
+    .swap-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: rgba(244, 241, 236, .6); padding-top: 4px; }
+    .swap-toast { display: inline-flex; align-items: center; gap: 8px; color: #f4f1ec; transition: opacity .3s, transform .3s var(--ease); }
+    .swap-toast.hide { opacity: 0; transform: translateY(4px); }
+    .swap-toast svg { width: 14px; height: 14px; color: #f0a585; }
+    .swap-foot .kbd { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .15); color: rgba(244, 241, 236, .7); }
+
+    @media (max-width: 920px) {
+      .band { grid-template-columns: 1fr; padding: 44px 36px; gap: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .band::after, .band h2 span { animation: none; }
+    }
 
     /* Footer */
     footer { padding: 40px 0 48px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 14px; }
@@ -194,6 +286,17 @@
     .foot-links a, .foot-links button { color: var(--text-2); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
     .foot-links a:hover, .foot-links button:hover { color: var(--text); text-decoration: underline; }
     .fine { margin-top: 10px; font-size: 13px; max-width: 520px; }
+    .dev { display: inline-flex; align-items: center; gap: 12px; margin-top: 18px; padding: 10px 14px 10px 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm); text-decoration: none; transition: transform .3s var(--ease), box-shadow .3s, border-color .3s; }
+    .dev:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
+    .dev img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--surface-2); }
+    .dev small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
+    .dev b { display: block; color: var(--text); font-size: 15px; line-height: 1.25; }
+    .dev em { font-style: normal; font-size: 13px; color: var(--brand); font-weight: 600; }
+    .socials { display: flex; gap: 8px; margin-top: 12px; }
+    .socials a { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); transition: color .2s, border-color .2s, transform .2s; }
+    .socials a:hover { color: var(--brand); border-color: var(--brand); transform: translateY(-2px); }
+    .socials svg { width: 16px; height: 16px; }
     .owner { color: var(--text-3); text-decoration: none; opacity: .55; font-size: 12px; }
     .owner:hover { opacity: 1; text-decoration: underline; }
 
@@ -263,8 +366,8 @@
       background: radial-gradient(closest-side, var(--brand-soft), transparent); opacity: var(--glow, 0); transition: opacity .4s; pointer-events: none; }
 
     /* Interactive hover */
-    .feature, .step, .dl-card { transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
-    .feature:hover, .dl-card:hover, .step:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); }
+    .feature, .step, .side-card { transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
+    .feature:hover, .side-card:hover, .step:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); }
     .feature .ico { transition: transform .45s var(--ease), background .3s; }
     .feature:hover .ico { transform: rotate(-8deg) scale(1.12); background: color-mix(in srgb, var(--brand) 22%, transparent); }
     .btn.primary { position: relative; overflow: hidden; }
@@ -283,25 +386,29 @@
       .js .load-in, .js [data-reveal] { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
       .loader { display: none; }
       h1 span { animation: none; }
-      .feature:hover, .dl-card:hover, .step:hover { transform: none; }
+      .feature:hover, .side-card:hover, .step:hover { transform: none; }
     }
 
     @media (max-width: 920px) {
       .hero-grid { grid-template-columns: 1fr; gap: 40px; }
       .features, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dl-layout { grid-template-columns: 1fr; }
     }
     @media (max-width: 680px) {
       .nav-links a:not(.gh):not(.nav-dl) { display: none; }
       .hero { padding-top: 40px; }
       section { padding: 56px 0; }
-      .features, .steps, .dl-grid { grid-template-columns: 1fr; }
-      .dl-grid .dl-card { flex-direction: row; align-items: center; padding: 16px; }
-      .dl-grid .dl-card .btn { width: auto; margin-top: 0; }
+      .features, .steps { grid-template-columns: 1fr; }
+      .dl-feature { padding: 22px; border-radius: 20px; }
+      .dl-feature h3 { font-size: 21px; }
+      .dl-os { width: 56px; height: 56px; border-radius: 15px; }
       .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .row2 { grid-template-columns: 1fr; }
       .btn.big { width: 100%; }
       .cta { width: 100%; }
-      .band { padding: 36px 20px; }
+      .band { padding: 32px 20px; border-radius: 22px; }
+      .swap { padding: 14px; }
+      .acc.on { transform: scale(1.02); }
     }
   </style>
 </head>
@@ -439,22 +546,46 @@
           <h2 id="download-title">Get Claude Switcher <span id="dlVersion"></span></h2>
           <p class="section-lead" id="dlLead">Always the latest release, straight from GitHub.</p>
         </div>
-        <div class="dl-grid" id="dlGrid">
-          <!-- Filled in by script; these links work without it. -->
-          <div class="dl-card" data-os="win" data-kind="setup">
-            <div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg></div>
-            <div class="dl-info"><h3>Windows installer</h3><p>Windows 10 / 11 · recommended</p></div>
-            <a class="btn small primary" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">Download</a>
-          </div>
-          <div class="dl-card" data-os="mac" data-kind="arm64">
-            <div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div>
-            <div class="dl-info"><h3>macOS · Apple Silicon</h3><p>M1, M2, M3, M4 · macOS 11 or later</p></div>
-            <a class="btn small" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">Download</a>
-          </div>
-          <div class="dl-card" data-os="mac" data-kind="x64">
-            <div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div>
-            <div class="dl-info"><h3>macOS · Intel</h3><p>Intel Macs · macOS 11 or later</p></div>
-            <a class="btn small" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">Download</a>
+        <div class="dl-layout">
+          <!-- Filled in by script for the visitor's platform; works without it. -->
+          <article class="dl-feature" id="dlFeature">
+            <div class="dl-top">
+              <div class="dl-os" id="dlFeatIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg></div>
+              <div>
+                <div class="dl-chip" id="dlFeatChip"><i></i><span>Recommended</span></div>
+                <h3 id="dlFeatTitle">Claude Switcher for Windows</h3>
+              </div>
+            </div>
+            <div class="dl-facts" id="dlFacts">
+              <span class="fact">Windows 10 / 11 · 64-bit</span>
+              <span class="fact">Free</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn primary big" id="dlFeatBtn" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Download installer</span></a>
+              <small id="dlFeatNote">Opens on GitHub Releases.</small>
+            </div>
+            <div class="notes loading" id="dlNotes">
+              <h4><span id="dlNotesTitle">What's new</span><a id="dlNotesLink" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">Full release notes →</a></h4>
+              <ul><li>Loading release notes</li><li>Loading release notes</li><li>Loading</li><li>Loading release notes</li></ul>
+            </div>
+          </article>
+
+          <div class="dl-side">
+            <div class="side-card">
+              <h4>Other platforms</h4>
+              <div id="dlOthers">
+                <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Apple Silicon</b><span>M1–M4 · macOS 11+</span></div><a class="btn" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">Download</a></div>
+                <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Intel</b><span>Intel Macs · macOS 11+</span></div><a class="btn" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">Download</a></div>
+              </div>
+            </div>
+            <div class="side-card">
+              <h4>Install in a minute</h4>
+              <ol class="install" id="dlSteps">
+                <li><span>Run <b>Claude-Switcher-Setup.exe</b>.</span></li>
+                <li><span>If SmartScreen appears, click <b>More info → Run anyway</b>.</span></li>
+                <li><span>Name your current account. You're ready to switch.</span></li>
+              </ol>
+            </div>
           </div>
         </div>
         <p class="dl-note">Looking for an older version or release notes? See <a href="https://github.com/sumanengbd/claude-switcher/releases" rel="noopener">all releases on GitHub</a>.</p>
@@ -521,14 +652,34 @@
     <section aria-labelledby="band-title">
       <div class="wrap">
         <div class="band">
-          <h2 id="band-title">Stop signing out. Start switching.</h2>
-          <p class="section-lead">Free for Windows and macOS.</p>
-          <div class="cta">
-            <a class="btn primary big" id="bandDownload" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-              <span id="bandDownloadLabel">Download Claude Switcher</span>
-            </a>
-            <button class="btn big" type="button" data-contact>Report an issue</button>
+          <div>
+            <span class="band-eyebrow"><i></i><span id="bandVersion">Free download</span></span>
+            <h2 id="band-title">Stop signing out.<span>Start switching.</span></h2>
+            <p>Every Claude account you use, one click apart. Set it up once and never type a password to change accounts again.</p>
+            <div class="cta">
+              <a class="btn primary big" id="bandDownload" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                <span id="bandDownloadLabel">Download Claude Switcher</span>
+              </a>
+              <button class="btn big" type="button" data-contact>Report an issue</button>
+            </div>
+            <ul class="checks">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Free, no sign-up</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Windows &amp; macOS</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Sign-ins stay on your PC</li>
+            </ul>
+          </div>
+
+          <!-- Decorative: cycles through sample accounts -->
+          <div class="swap" id="swap" aria-hidden="true">
+            <div class="swap-head"><span><b>Accounts</b> · sample</span><span>5-hour usage</span></div>
+            <div class="acc on" style="--c:#8b5cf6;--u:82%"><div class="acc-av">W</div><div><div class="acc-name">Work</div><div class="acc-bar"><i></i></div></div><span class="acc-state">Running</span></div>
+            <div class="acc" style="--c:#22c55e;--u:18%"><div class="acc-av">P</div><div><div class="acc-name">Personal</div><div class="acc-bar"><i></i></div></div><span class="acc-state">Ready</span></div>
+            <div class="acc" style="--c:#eab308;--u:6%"><div class="acc-av">C</div><div><div class="acc-name">Client</div><div class="acc-bar"><i></i></div></div><span class="acc-state">Ready</span></div>
+            <div class="swap-foot">
+              <span class="swap-toast" id="swapToast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3"/></svg><span>Signed in as Work</span></span>
+              <span class="kbd" data-mod-digit>Ctrl+Alt+1</span>
+            </div>
           </div>
         </div>
       </div>
@@ -540,6 +691,13 @@
       <div>
         <a class="logo" href="#top"><img src="assets/favicon.png" alt="" width="24" height="24" /><span>Claude Switcher</span></a>
         <p class="fine">An independent, unofficial app. Not affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic.</p>
+        <a class="dev" href="https://github.com/sumanengbd" rel="noopener author">
+          <img src="https://github.com/sumanengbd.png?size=96" alt="" width="44" height="44" loading="lazy" />
+          <span><small>Built by</small><b>Suman Ali</b><em>Full Stack Developer</em></span>
+        </a>
+        <nav class="socials" aria-label="Suman Ali on the web">
+          <a href="https://github.com/sumanengbd" rel="noopener me" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a>
+        </nav>
       </div>
       <div>
         <div class="foot-links">
@@ -668,7 +826,7 @@
       /* ---------- reveal on scroll ---------- */
       const groups = [
         ['section .eyebrow, section h2, section .section-lead', false],
-        ['.video', false], ['.feature', true], ['.step', true], ['.dl-card', true], ['.dl-note', false], ['.faq details', true], ['.band', false]
+        ['.video', false], ['.feature', true], ['.step', true], ['.dl-feature', false], ['.side-card', true], ['.dl-note', false], ['.faq details', true], ['.band', false]
       ];
       const revealEls = [];
       for (const [sel, stagger] of groups) {
@@ -686,6 +844,36 @@
         revealEls.forEach((el) => io.observe(el));
       } else {
         revealEls.forEach((el) => el.classList.add('in'));
+      }
+
+      /* ---------- CTA band: cycle the sample accounts ---------- */
+      const swapBox = $('swap');
+      if (swapBox) {
+        const accs = [...swapBox.querySelectorAll('.acc')];
+        const toastEl = $('swapToast');
+        const keyEl = swapBox.querySelector('[data-mod-digit]');
+        const mod = /Mac/i.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent) ? '⌘⌥' : 'Ctrl+Alt+';
+        let idx = 0;
+        let inView = false;
+        new IntersectionObserver((e) => { inView = e[0].isIntersecting; }, { threshold: 0.3 }).observe(swapBox);
+        const step = () => {
+          if (reduced || !inView || document.hidden) return;
+          const prev = accs[idx];
+          idx = (idx + 1) % accs.length;
+          const next = accs[idx];
+          prev.classList.remove('on');
+          prev.querySelector('.acc-state').textContent = 'Ready';
+          next.classList.add('on');
+          next.querySelector('.acc-state').textContent = 'Running';
+          toastEl.classList.add('hide');
+          setTimeout(() => {
+            toastEl.querySelector('span').textContent = `Switched to ${next.querySelector('.acc-name').textContent} · no sign-out`;
+            keyEl.textContent = `${mod}${idx + 1}`;
+            toastEl.classList.remove('hide');
+          }, 250);
+        };
+        keyEl.textContent = `${mod}1`;
+        setInterval(step, 2600);
       }
 
       /* ---------- hero cursor glow ---------- */
@@ -726,7 +914,21 @@
             if (re.test(a.name)) files[k] = { url: a.browser_download_url, size: a.size, name: a.name };
           }
         }
-        return { version: String(r.tag_name || '').replace(/^v/, ''), date: r.published_at, url: r.html_url, files };
+        return { version: String(r.tag_name || '').replace(/^v/, ''), date: r.published_at, url: r.html_url, files, notes: parseNotes(r.body) };
+      }
+
+      // The first bullets under "What's new" in the release notes (markdown).
+      function parseNotes(md) {
+        const lines = String(md || '').split(/\r?\n/);
+        let start = lines.findIndex((l) => /^#+\s*what.?s new/i.test(l));
+        if (start < 0) start = 0;
+        const out = [];
+        for (let i = start + 1; i < lines.length && out.length < 5; i++) {
+          if (/^#/.test(lines[i]) && out.length) break;
+          const m = /^\s*[-*]\s+(.*)$/.exec(lines[i]);
+          if (m) out.push(m[1].replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '').trim());
+        }
+        return out;
       }
 
       // Fallback: the app's own update feed (also updated on every release).
@@ -743,15 +945,89 @@
       }
 
       async function latest() {
-        const cached = sessionStorage.getItem('cs-latest');
+        const cached = sessionStorage.getItem('cs-latest-2');
         if (cached) {
           const c = JSON.parse(cached);
           if (Date.now() - c.at < 10 * 60 * 1000) return c.data;
         }
         let data;
         try { data = await fromGitHubApi(); } catch (_) { data = await fromFeed(); }
-        sessionStorage.setItem('cs-latest', JSON.stringify({ at: Date.now(), data }));
+        sessionStorage.setItem('cs-latest-2', JSON.stringify({ at: Date.now(), data }));
         return data;
+      }
+
+      const ICONS = { win: "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z\"/></svg>", mac: "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z\"/></svg>" };
+      const DL_ICON = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M5 21h14\"/></svg>";
+      const PLATFORMS = {
+        setup: { icon: 'win', title: 'Claude Switcher for Windows', short: 'Windows', facts: ['Windows 10 / 11', '64-bit'], button: 'Download installer',
+          steps: ['Run <b>Claude-Switcher-Setup.exe</b>.', 'If SmartScreen appears, click <b>More info → Run anyway</b>.', 'Name your current account. You\u2019re ready to switch.'] },
+        arm64: { icon: 'mac', title: 'Claude Switcher for Mac', short: 'macOS · Apple Silicon', sub: 'M1–M4 · macOS 11+', facts: ['Apple Silicon (M1–M4)', 'macOS 11+'], button: 'Download for Apple Silicon',
+          steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'First open: <b>System Settings → Privacy &amp; Security → Open Anyway</b>.', 'Name your current account. You\u2019re ready to switch.'] },
+        x64: { icon: 'mac', title: 'Claude Switcher for Intel Mac', short: 'macOS · Intel', sub: 'Intel Macs · macOS 11+', facts: ['Intel', 'macOS 11+'], button: 'Download for Intel Mac',
+          steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'First open: <b>System Settings → Privacy &amp; Security → Open Anyway</b>.', 'Name your current account. You\u2019re ready to switch.'] }
+      };
+      PLATFORMS.setup.sub = 'Windows 10 / 11 · 64-bit';
+
+      function renderDownloads(rel) {
+        const f = rel.files || {};
+        const v = rel.version ? `v${rel.version}` : '';
+        const featKind = os === 'mac' ? 'arm64' : 'setup';
+        const P = PLATFORMS[featKind];
+        const file = f[featKind];
+        $('dlFeatIcon').innerHTML = ICONS[P.icon];
+        $('dlFeatTitle').textContent = P.title;
+        const chip = $('dlFeatChip');
+        chip.classList.toggle('soon', !file);
+        chip.querySelector('span').textContent = !file ? 'Coming soon' : os === 'mac' ? 'Recommended for your Mac' : os === 'win' ? 'Recommended for your PC' : 'Most popular';
+        const facts = [v && `<span class="fact"><b>${v}</b></span>`, ...P.facts.map((x) => `<span class="fact">${x}</span>`)];
+        if (file && file.size) facts.push(`<span class="fact">${mb(file.size)}</span>`);
+        if (rel.date) facts.push(`<span class="fact">Released ${niceDate(rel.date)}</span>`);
+        $('dlFacts').innerHTML = facts.filter(Boolean).join('');
+        const btn = $('dlFeatBtn');
+        btn.href = file ? file.url : rel.url || RELEASES;
+        btn.querySelector('span').textContent = file ? P.button : 'See the latest release';
+        $('dlFeatNote').textContent = file ? 'Free · straight from GitHub' : 'The Mac build is on its way. Windows is ready now.';
+        $('dlSteps').innerHTML = P.steps.map((t) => `<li><span>${t}</span></li>`).join('');
+
+        // Other platforms
+        const others = Object.keys(PLATFORMS).filter((k) => k !== featKind);
+        $('dlOthers').innerHTML = '';
+        for (const k of others) {
+          const p = PLATFORMS[k];
+          const fl = f[k];
+          const row = document.createElement('div');
+          row.className = 'plat';
+          row.innerHTML = `<div class="os-ico">${ICONS[p.icon]}</div><div><b>${p.short}</b><span>${fl ? `${p.sub}${fl.size ? ' · ' + mb(fl.size) : ''}` : 'Coming soon'}</span></div>`;
+          const a = document.createElement('a');
+          a.className = 'btn' + (fl ? '' : ' soon');
+          a.href = fl ? fl.url : rel.url || RELEASES;
+          a.rel = 'noopener';
+          a.innerHTML = fl ? `${DL_ICON}Download` : 'Notify me';
+          if (!fl) { a.href = `https://github.com/${REPO}/releases`; a.textContent = 'Releases'; }
+          row.append(a);
+          $('dlOthers').append(row);
+        }
+
+        // Release notes
+        const notes = $('dlNotes');
+        const ul = notes.querySelector('ul');
+        notes.classList.remove('loading');
+        $('dlNotesTitle').textContent = v ? `What's new in ${v}` : "What's new";
+        $('dlNotesLink').href = rel.url || RELEASES;
+        ul.innerHTML = '';
+        const list = (rel.notes || []).slice(0, 5);
+        if (!list.length) { notes.hidden = true; return; }
+        for (const n of list) {
+          const li = document.createElement('li');
+          const span = document.createElement('span');
+          // Keep **bold** from the notes, everything else as plain text.
+          n.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
+            if (/^\*\*[^*]+\*\*$/.test(part)) { const b = document.createElement('b'); b.textContent = part.slice(2, -2); span.append(b); }
+            else span.append(document.createTextNode(part));
+          });
+          li.append(span);
+          ul.append(li);
+        }
       }
 
       function applyRelease(rel) {
@@ -762,29 +1038,11 @@
         $('releasePill').href = rel.url || RELEASES;
         $('dlVersion').textContent = v;
         if (window.csDemo) window.csDemo.setVersion(rel.version);
+        if (v) $('bandVersion').textContent = `${v} · Free download`;
         $('heroVersion').textContent = v ? `${v} · released ${niceDate(rel.date)}` : 'Latest release';
         $('dlLead').textContent = v ? `Version ${rel.version}, released ${niceDate(rel.date)}. Always the latest release, straight from GitHub.` : 'Always the latest release, straight from GitHub.';
 
-        // Download cards
-        document.querySelectorAll('.dl-card').forEach((card) => {
-          const file = f[card.dataset.kind];
-          const a = card.querySelector('a');
-          const p = card.querySelector('p');
-          card.classList.remove('recommended');
-          if (file) {
-            a.href = file.url;
-            a.removeAttribute('aria-disabled');
-            a.textContent = 'Download';
-            const base = p.dataset.base || p.textContent;
-            p.dataset.base = base;
-            p.textContent = file.size ? `${base} · ${mb(file.size)}` : base;
-          } else {
-            a.href = rel.url || RELEASES;
-            a.textContent = 'Coming soon';
-            a.classList.remove('primary');
-            p.textContent = 'Not in this release yet. Check all releases.';
-          }
-        });
+        renderDownloads(rel);
 
         // Primary button for this visitor
         let label = 'Download';
@@ -807,13 +1065,13 @@
         $('heroDownloadSub').textContent = sub;
         $('bandDownload').href = href;
         $('bandDownloadLabel').textContent = label === 'Download' ? 'Download Claude Switcher' : label;
-        if (card) document.querySelector(`.dl-card[data-kind="${card}"]`).classList.add('recommended');
         if (href.startsWith('http') && href !== RELEASES && href !== rel.url) {
           $('heroDownload').removeAttribute('rel');
         }
       }
 
       latest().then(applyRelease).catch(() => {
+        $('dlNotes').hidden = true;
         $('heroVersion').textContent = 'Latest release on GitHub';
       });
 
