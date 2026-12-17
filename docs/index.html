@@ -67,7 +67,8 @@
     [hidden] { display: none !important; }
     html { scroll-behavior: smooth; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+    main, footer { overflow-x: clip; }
     a { color: inherit; }
     img { max-width: 100%; display: block; }
     .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
@@ -526,6 +527,45 @@
     /* Reveal on scroll */
     .js [data-reveal] { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
     .js [data-reveal].in { opacity: 1; transform: none; }
+    /* reveal variants */
+    .js [data-reveal="left"] { transform: translateX(-40px); }
+    .js [data-reveal="right"] { transform: translateX(40px); }
+    .js [data-reveal="scale"] { transform: translateY(30px) scale(.94); }
+    .js [data-reveal="zoom"] { transform: scale(.9); filter: blur(8px); transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease); }
+    .js [data-reveal="zoom"].in { filter: none; }
+    .js [data-reveal].in { transform: none; }
+    /* headings: words rise out of a mask */
+    .js .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; margin-bottom: -.08em; }
+    .js .w > i { display: inline-block; font-style: normal; transform: translateY(105%); transition: transform .85s var(--ease); transition-delay: calc(var(--wi) * 55ms + 80ms); }
+    .js .split.in .w > i { transform: none; }
+    .js h2.split[data-reveal] { opacity: 1; transform: none; }
+    /* eyebrow: line sweeps in */
+    .js section .eyebrow[data-reveal] { position: relative; }
+    .js section .eyebrow[data-reveal]::after { content: ""; display: block; height: 2px; width: 28px; margin: 8px auto 0; border-radius: 2px;
+      background: linear-gradient(90deg, var(--brand), #e7a25d); transform: scaleX(0); transition: transform .9s var(--ease) .25s; }
+    .js .faq-intro .eyebrow[data-reveal]::after, .js .theater .eyebrow[data-reveal]::after { margin-left: 0; transform-origin: 0 50%; }
+    .js section .eyebrow[data-reveal].in::after { transform: scaleX(1); }
+    /* floating ambient orbs behind the hero */
+    .orbs { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .orbs i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; animation: drift 18s ease-in-out infinite alternate; }
+    .orbs i:nth-child(1) { width: 420px; height: 420px; left: -120px; top: -80px; background: color-mix(in srgb, var(--brand) 40%, transparent); }
+    .orbs i:nth-child(2) { width: 360px; height: 360px; right: -80px; top: 120px; background: color-mix(in srgb, #e7a25d 35%, transparent); animation-duration: 22s; animation-delay: -6s; }
+    .orbs i:nth-child(3) { width: 300px; height: 300px; left: 40%; bottom: -160px; background: color-mix(in srgb, #8b5cf6 22%, transparent); animation-duration: 26s; animation-delay: -12s; }
+    @keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, 40px) scale(1.12); } 100% { transform: translate(-40px, 70px) scale(.95); } }
+    /* tilt cards */
+    .tilt { transform-style: preserve-3d; will-change: transform; }
+    .tilt.tilting { transition: transform .12s linear, box-shadow .35s, border-color .35s !important; }
+    /* magnetic buttons */
+    .btn.primary { will-change: transform; }
+    /* scroll-to-top */
+    .to-top { position: fixed; right: 22px; bottom: 22px; z-index: 50; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+      color: var(--text); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); opacity: 0; transform: translateY(16px) scale(.9); pointer-events: none;
+      transition: opacity .35s, transform .35s var(--ease), background .2s; }
+    .to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+    .to-top:hover { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .to-top svg { width: 18px; height: 18px; position: relative; }
+    .to-top .ring { position: absolute; inset: -1px; transform: rotate(-90deg); }
+    .to-top .ring circle { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-dasharray: 138; stroke-dashoffset: calc(138 - 138 * var(--p, 0)); stroke-linecap: round; }
 
     /* Scroll progress */
     .progress { position: fixed; top: 0; left: 0; height: 2px; width: 100%; z-index: 30; background: linear-gradient(90deg, var(--brand), #e7a25d); transform-origin: 0 50%; transform: scaleX(0); }
@@ -545,7 +585,9 @@
         .hero-demo { position: relative; }
 
     @media (prefers-reduced-motion: reduce) {
-      .js .load-in, .js [data-reveal] { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
+      .js .load-in, .js [data-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; animation: none !important; transition: none !important; }
+      .js .w > i { transform: none !important; }
+      .orbs { display: none; }
       .loader { display: none; }
       h1 span { animation: none; }
       .tile:hover, .side-card:hover, .tl-card:hover { transform: none; }
@@ -624,6 +666,7 @@
   <main id="top">
     <!-- Hero -->
     <div class="hero">
+      <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap hero-grid">
         <div>
           <a class="pill load-in" style="--d:0" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener" id="releasePill">
@@ -1008,6 +1051,8 @@
   </footer>
 
   <!-- Contact popup -->
+  <button class="to-top" id="toTop" type="button" aria-label="Back to top"><svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+
   <dialog id="contact" aria-labelledby="contact-title">
     <form class="dlg" id="contactForm" novalidate>
       <div class="dlg-head">
@@ -1121,14 +1166,46 @@
 
       /* ---------- reveal on scroll ---------- */
       const groups = [
-        ['section .eyebrow, section h2, section .section-lead', false],
-        ['.video-stage', false], ['.watch-list li', true], ['.tile', true], ['.timeline', false], ['.dl-feature', false], ['.side-card', true], ['.dl-note', false], ['.faq details', true], ['.faq-intro .ask', false], ['.band', false]
+        ['section .eyebrow, section .section-lead', false, ''],
+        ['section h2', false, ''],
+        ['.video-stage', false, 'right'], ['.watch-list li', true, 'left'], ['.theater .cta', false, 'left'],
+        ['.tile', true, 'scale'], ['.timeline', false, ''], ['.dl-feature', false, 'zoom'], ['.side-card', true, 'scale'],
+        ['.dl-note', false, ''], ['.faq details', true, 'right'], ['.faq-intro .ask', false, 'left'], ['.band', false, 'zoom']
       ];
+      // split section headings into words that rise out of a mask
+      if (!reduced) {
+        document.querySelectorAll('section h2').forEach((h) => {
+          if (h.closest('.hero')) return;
+          let n = 0;
+          const wrap = (node) => {
+            [...node.childNodes].forEach((c) => {
+              if (c.nodeType === 3) {
+                const frag = document.createDocumentFragment();
+                c.textContent.split(/(\s+)/).forEach((part) => {
+                  if (!part) return;
+                  if (/^\s+$/.test(part)) { frag.append(part); return; }
+                  const w = document.createElement('span'); w.className = 'w';
+                  const i = document.createElement('i'); i.textContent = part; i.style.setProperty('--wi', n++);
+                  w.append(i); frag.append(w);
+                });
+                c.replaceWith(frag);
+              } else if (c.nodeType === 1 && !c.id) wrap(c);
+              else if (c.nodeType === 1) { // live-updated span (version): animate as one word
+                const w = document.createElement('span'); w.className = 'w';
+                const i = document.createElement('i'); i.style.setProperty('--wi', n++);
+                c.replaceWith(w); i.append(c); w.append(i);
+              }
+            });
+          };
+          wrap(h);
+          h.classList.add('split');
+        });
+      }
       const revealEls = [];
-      for (const [sel, stagger] of groups) {
+      for (const [sel, stagger, kind] of groups) {
         document.querySelectorAll(sel).forEach((el, i) => {
           if (el.closest('.hero')) return;
-          el.setAttribute('data-reveal', '');
+          el.setAttribute('data-reveal', kind);
           el.style.setProperty('--i', stagger ? i % 6 : 0);
           revealEls.push(el);
         });
@@ -1239,6 +1316,41 @@
         vAccts[vIdx].classList.add('on');
         vAccts[vIdx].querySelector('small').textContent = 'Running';
       }, 2200);
+
+      /* ---------- full-page motion: tilt, magnetic buttons, parallax, back to top ---------- */
+      const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (!reduced && fine) {
+        document.querySelectorAll('.tile, .tl-card, .side-card, .ask').forEach((card) => {
+          card.classList.add('tilt');
+          card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+            card.classList.add('tilting');
+            card.style.transform = `perspective(900px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg) translateY(-4px)`;
+          });
+          card.addEventListener('pointerleave', () => { card.classList.remove('tilting'); card.style.transform = ''; });
+        });
+        document.querySelectorAll('.btn.primary').forEach((b) => {
+          b.addEventListener('pointermove', (e) => {
+            const r = b.getBoundingClientRect();
+            b.style.transform = `translate(${((e.clientX - r.left) / r.width - 0.5) * 8}px, ${((e.clientY - r.top) / r.height - 0.5) * 6}px)`;
+          });
+          b.addEventListener('pointerleave', () => { b.style.transform = ''; });
+        });
+      }
+      const heroDemo = document.querySelector('.hero-demo');
+      const toTop = $('toTop');
+      let mTick = false;
+      const onMotionScroll = () => {
+        mTick = false;
+        const y = window.scrollY, max = document.documentElement.scrollHeight - innerHeight;
+        if (!reduced && heroDemo && y < innerHeight * 1.2) heroDemo.style.translate = `0 ${(y * -0.06).toFixed(1)}px`;
+        toTop.classList.toggle('show', y > innerHeight * 0.9);
+        toTop.style.setProperty('--p', max > 0 ? Math.min(1, y / max).toFixed(3) : 0);
+      };
+      addEventListener('scroll', () => { if (!mTick) { mTick = true; requestAnimationFrame(onMotionScroll); } }, { passive: true });
+      onMotionScroll();
+      toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }));
 
       /* ---------- hero cursor glow ---------- */
       const hero = document.querySelector('.hero');
