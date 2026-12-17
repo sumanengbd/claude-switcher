@@ -1,10 +1,14 @@
 -- Claude Switcher — anonymous install / activation stats.
--- Run once in the Supabase SQL editor (project: claude-switcher). Safe to re-run.
+-- Run in the Supabase SQL editor (project: claude-switcher). Safe to re-run.
 --
 -- Privacy: the app sends only a random install ID, app version, OS, CPU arch and
--- the NUMBER of accounts. No emails, names, IPs or account data are stored.
--- The anon (publishable) key can only call cs_track(); tables are not readable
--- with it. Reading stats needs the private stats key in cs_admin.
+-- the NUMBER of accounts. No emails, names or account data are stored, and IP
+-- addresses are never stored: to stop spam, a salted one-way fingerprint of the
+-- sender is kept in cs_throttle for at most 2 days, then deleted.
+--
+-- Access: the anon (public) key can only call cs_track() and cs_stats().
+-- Tables are not readable or writable with it. cs_stats() needs the private
+-- stats key in cs_admin and limits wrong guesses.
 
 create table if not exists public.cs_installs (
   install_id    uuid primary key,
@@ -28,19 +32,86 @@ create table if not exists public.cs_admin (
   id        int primary key default 1 check (id = 1),
   stats_key text not null
 );
+alter table public.cs_admin
+  add column if not exists ip_salt text not null
+  default md5(gen_random_uuid()::text || gen_random_uuid()::text);
+
+-- Short-lived counters for rate limits (keys hold a salted hash, never an IP).
+create table if not exists public.cs_throttle (
+  key        text primary key,
+  count      int not null default 0,
+  expires_at timestamptz not null
+);
+create index if not exists cs_throttle_expires on public.cs_throttle (expires_at);
 
 -- RLS on, no policies: nobody can read or write these tables with the anon key.
 alter table public.cs_installs     enable row level security;
 alter table public.cs_daily_active enable row level security;
 alter table public.cs_admin        enable row level security;
-revoke all on public.cs_installs, public.cs_daily_active, public.cs_admin from anon, authenticated;
+alter table public.cs_throttle     enable row level security;
+revoke all on public.cs_installs, public.cs_daily_active, public.cs_admin, public.cs_throttle
+  from anon, authenticated;
 
--- Private key for the stats page (generated here; copy it from cs_admin).
+-- Private key for the stats page (generated here; change it with an UPDATE).
 insert into public.cs_admin (id, stats_key)
 values (1, replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
 on conflict (id) do nothing;
 
--- Called by the app: install / activate / heartbeat (at most one row per install per day).
+-- New stats keys must be at least 10 characters (existing key is not rechecked).
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'cs_admin_key_len') then
+    alter table public.cs_admin
+      add constraint cs_admin_key_len check (length(stats_key) >= 10) not valid;
+  end if;
+end $$;
+
+-- ---------- internal helpers (not callable with the anon key) ----------
+
+-- Salted one-way fingerprint of the caller (from the request's forwarded IP).
+create or replace function public.cs_client_hash()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  h   json := nullif(current_setting('request.headers', true), '')::json;
+  ip  text;
+  s   text;
+begin
+  ip := trim(split_part(coalesce(h ->> 'x-forwarded-for', h ->> 'cf-connecting-ip', 'unknown'), ',', 1));
+  select ip_salt into s from cs_admin where id = 1;
+  return md5(coalesce(s, '') || ':' || ip);
+end;
+$$;
+
+-- Adds 1 to a counter and returns the new value. Also clears expired counters.
+create or replace function public.cs_bump(p_key text, p_ttl interval)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  n int;
+begin
+  delete from cs_throttle where expires_at < now();
+  insert into cs_throttle (key, count, expires_at)
+  values (p_key, 1, now() + p_ttl)
+  on conflict (key) do update set count = cs_throttle.count + 1
+  returning count into n;
+  return n;
+end;
+$$;
+
+revoke all on function public.cs_client_hash() from public, anon, authenticated;
+revoke all on function public.cs_bump(text, interval) from public, anon, authenticated;
+
+-- ---------- called by the app ----------
+
+-- install / activate / heartbeat. Bad or excess calls are dropped silently.
 create or replace function public.cs_track(
   p_install_id uuid,
   p_event      text,
@@ -54,14 +125,39 @@ security definer
 set search_path = public
 as $$
 declare
-  n int := least(greatest(coalesce(p_accounts, 0), 0), 1000);
+  n      int := least(greatest(coalesce(p_accounts, 0), 0), 1000);
+  who    text;
+  v_day  text := to_char(now() at time zone 'utc', 'YYYYMMDD');
+  v_hr   text := to_char(now() at time zone 'utc', 'YYYYMMDDHH24');
 begin
-  if p_install_id is null or p_event not in ('install', 'activate', 'heartbeat') then
-    raise exception 'invalid event';
+  -- Only accept what a real build sends.
+  if p_install_id is null
+     or p_event not in ('install', 'activate', 'heartbeat')
+     or coalesce(p_version, '') !~ '^\d{1,3}\.\d{1,3}\.\d{1,3}$'
+     or coalesce(p_os, '') not in ('win32', 'darwin', 'linux')
+     or coalesce(p_arch, '') not in ('x64', 'arm64', 'ia32') then
+    return;
+  end if;
+
+  who := cs_client_hash();
+
+  -- Any sender: at most 300 calls a day.
+  if cs_bump('t:' || who || ':' || v_day, interval '2 days') > 300 then
+    return;
+  end if;
+
+  -- New installs: at most 20 per sender a day and 500 in total an hour.
+  if not exists (select 1 from cs_installs where install_id = p_install_id) then
+    if cs_bump('n:' || who || ':' || v_day, interval '2 days') > 20 then
+      return;
+    end if;
+    if cs_bump('gn:' || v_hr, interval '2 hours') > 500 then
+      return;
+    end if;
   end if;
 
   insert into cs_installs (install_id, app_version, os, arch, account_count)
-  values (p_install_id, left(p_version, 24), left(p_os, 16), left(p_arch, 16), n)
+  values (p_install_id, p_version, p_os, p_arch, n)
   on conflict (install_id) do update
     set last_seen     = now(),
         app_version   = excluded.app_version,
@@ -76,7 +172,7 @@ begin
   end if;
 
   insert into cs_daily_active (install_id, day, app_version)
-  values (p_install_id, (now() at time zone 'utc')::date, left(p_version, 24))
+  values (p_install_id, (now() at time zone 'utc')::date, p_version)
   on conflict (install_id, day) do update set app_version = excluded.app_version;
 end;
 $$;
@@ -84,7 +180,11 @@ $$;
 revoke all on function public.cs_track(uuid, text, text, text, text, int) from public;
 grant execute on function public.cs_track(uuid, text, text, text, text, int) to anon;
 
--- Called by the stats page with the private key. Returns aggregates only.
+-- ---------- called by the stats page ----------
+
+-- Returns aggregates, or {"error": ...}. Errors are returned (not raised) so the
+-- failed-guess counters are saved. 5 wrong keys per sender per 15 minutes,
+-- 100 wrong keys in total per hour.
 create or replace function public.cs_stats(p_key text)
 returns json
 language plpgsql
@@ -93,12 +193,22 @@ set search_path = public
 as $$
 declare
   k      text;
+  who    text := cs_client_hash();
+  win    text := floor(extract(epoch from now()) / 900)::bigint::text;
+  hr     text := to_char(now() at time zone 'utc', 'YYYYMMDDHH24');
   today  date := (now() at time zone 'utc')::date;
   result json;
 begin
+  if coalesce((select count from cs_throttle where key = 'sf:' || who || ':' || win and expires_at > now()), 0) >= 5
+     or coalesce((select count from cs_throttle where key = 'gsf:' || hr and expires_at > now()), 0) >= 100 then
+    return json_build_object('error', 'too many attempts');
+  end if;
+
   select stats_key into k from cs_admin where id = 1;
-  if k is null or p_key is distinct from k then
-    raise exception 'invalid stats key' using errcode = '28000';
+  if k is null or p_key is null or p_key is distinct from k then
+    perform cs_bump('sf:' || who || ':' || win, interval '1 hour');
+    perform cs_bump('gsf:' || hr, interval '2 hours');
+    return json_build_object('error', 'invalid stats key');
   end if;
 
   select json_build_object(

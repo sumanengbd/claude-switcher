@@ -404,6 +404,17 @@
       }
       $('btnRefresh').classList.remove('spin');
       const body = await res.json().catch(() => null);
+      // The server answers wrong keys and lockouts with {"error": ...}.
+      if (res.ok && body && body.error) {
+        if (/too many/i.test(body.error)) {
+          const msg = 'Too many wrong keys from this network. Wait 15 minutes, then try again.';
+          if (!appVisible) return showLogin(msg);
+          $('updated').textContent = msg;
+          return;
+        }
+        localStorage.removeItem(STORE_KEY);
+        return showLogin('That stats key did not work. Check it and try again.');
+      }
       if (!res.ok) {
         if (body && /invalid stats key/i.test(body.message || '')) {
           localStorage.removeItem(STORE_KEY);
