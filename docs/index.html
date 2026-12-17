@@ -282,16 +282,15 @@
     /* Footer */
     footer { padding: 40px 0 48px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 14px; }
     .foot { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
-    .foot-links { display: flex; gap: 6px 18px; flex-wrap: wrap; }
+    .foot-links { display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: flex-end; }
     .foot-links a, .foot-links button { color: var(--text-2); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
     .foot-links a:hover, .foot-links button:hover { color: var(--text); text-decoration: underline; }
     .fine { margin-top: 10px; font-size: 13px; max-width: 520px; }
-    .foot-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px 24px; flex-wrap: wrap; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-3); }
+    .made { margin: 12px 0 0; font-size: 13px; color: var(--text-3); text-align: right; }
     .made a { color: var(--text); font-weight: 600; text-decoration: none; background: linear-gradient(var(--brand), var(--brand)) 0 100% / 0 1.5px no-repeat; transition: background-size .3s var(--ease), color .2s; }
     .made a:hover { color: var(--brand); background-size: 100% 1.5px; }
     .made .role { color: var(--text-2); }
-    .foot-left { display: inline-flex; align-items: center; gap: 10px; }
-    .owner { color: var(--text-3); text-decoration: none; opacity: .6; font-size: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
+    .owner { color: var(--text-3); text-decoration: none; opacity: .65; font-size: 11px; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); }
     .owner:hover { opacity: 1; text-decoration: underline; }
 
     /* Contact dialog */
@@ -331,13 +330,21 @@
 
     /* ---------- Motion ---------- */
     :root { --ease: cubic-bezier(.2, .8, .2, 1); }
-    /* Loading screen */
-    .loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); transition: opacity .45s ease, visibility .45s; }
+    /* Loading screen: same design as the app's own loader (ui/styles.css .loading-popover) */
+    .loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+      background: radial-gradient(ellipse 70% 50% at 50% 42%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 70%), var(--bg);
+      transition: opacity .45s ease, visibility .45s; }
     .loader.done { opacity: 0; visibility: hidden; }
-    .loader-mark { position: relative; width: 64px; height: 64px; }
-    .loader-mark img { width: 64px; height: 64px; border-radius: 16px; animation: ld-breathe 1.2s var(--ease) infinite alternate; }
-    .loader-mark::after { content: ""; position: absolute; inset: -10px; border-radius: 24px; border: 2px solid var(--brand-soft); border-top-color: var(--brand); animation: ld-spin .9s linear infinite; }
-    @keyframes ld-breathe { from { transform: scale(.92); } to { transform: scale(1); } }
+    .loader-stage { width: min(300px, 88vw); text-align: center; animation: ld-rise .45s cubic-bezier(.22, 1, .36, 1); }
+    .loader-hero { position: relative; width: 72px; height: 72px; margin: 0 auto 22px; display: grid; place-items: center; }
+    .loader-ring { position: absolute; inset: 0; animation: ld-spin 1.05s linear infinite; }
+    .loader-ring circle { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+    .loader-ring .track { stroke: var(--line); }
+    .loader-ring .accent { stroke: var(--brand); stroke-dasharray: 46 143; transform: rotate(-90deg); transform-origin: 36px 36px; }
+    .loader-logo { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 9px; object-fit: cover; box-shadow: 0 6px 16px color-mix(in srgb, var(--brand) 18%, transparent); }
+    .loader-word { font-size: 15px; font-weight: 700; letter-spacing: -0.025em; color: var(--text); margin-bottom: 8px; }
+    .loader-title { font-size: 13px; font-weight: 500; color: var(--text-3); letter-spacing: -0.01em; }
+    @keyframes ld-rise { from { opacity: 0; transform: translateY(10px); } }
     @keyframes ld-spin { to { transform: rotate(360deg); } }
     html:not(.js) .loader { display: none; }
 
@@ -401,13 +408,24 @@
       .btn.big { width: 100%; }
       .cta { width: 100%; }
       .band { padding: 32px 20px; border-radius: 22px; }
+      .made { text-align: left; }
+      .foot-links { justify-content: flex-start; }
       .swap { padding: 14px; }
       .acc.on { transform: scale(1.02); }
     }
   </style>
 </head>
 <body>
-  <div class="loader" id="loader" aria-hidden="true"><div class="loader-mark"><img src="assets/icon.png" alt="" /></div></div>
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-stage">
+      <div class="loader-hero">
+        <svg class="loader-ring" viewBox="0 0 72 72" width="72" height="72"><circle class="track" cx="36" cy="36" r="30" /><circle class="accent" cx="36" cy="36" r="30" /></svg>
+        <img class="loader-logo" src="assets/favicon.png" alt="" width="32" height="32" />
+      </div>
+      <div class="loader-word">Claude Switcher</div>
+      <div class="loader-title">Loading…</div>
+    </div>
+  </div>
   <div class="progress" id="progress" aria-hidden="true"></div>
   <header class="nav" id="nav">
     <div class="wrap">
@@ -693,11 +711,8 @@
           <a href="https://github.com/sumanengbd/claude-switcher/issues" rel="noopener">Issues</a>
           <button type="button" data-contact>Contact</button>
         </div>
+        <p class="made">Designed &amp; developed by <a href="https://github.com/sumanengbd" rel="noopener author">Suman Ali</a> <span class="role">· Full Stack Developer</span><a class="owner" href="stats/" rel="nofollow">Maintainer</a></p>
       </div>
-    </div>
-    <div class="wrap foot-bottom">
-      <span class="foot-left"><span>© <span id="year">2026</span> Claude Switcher</span><a class="owner" href="stats/" rel="nofollow">Maintainer</a></span>
-      <span class="made">Designed &amp; developed by <a href="https://github.com/sumanengbd" rel="noopener author">Suman Ali</a> <span class="role">· Full Stack Developer</span></span>
     </div>
   </footer>
 
@@ -778,7 +793,6 @@
       const $ = (id) => document.getElementById(id);
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      $('year').textContent = new Date().getFullYear();
 
       /* ---------- loading screen + hero entrance ---------- */
       const loader = $('loader');
