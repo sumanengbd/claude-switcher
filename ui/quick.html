@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quick switch</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body.quick {
+      background: var(--modal);
+      color: var(--text);
+      font-family: var(--font);
+      border: 1px solid var(--card-border);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .quick-input {
+      box-sizing: border-box;
+      width: calc(100% - 24px);
+      flex: 0 0 auto;
+      margin: 12px 12px 8px;
+      font-size: 15px;
+      padding: 10px 12px;
+    }
+    .quick-list {
+      flex: 1;
+      overflow: auto;
+      padding: 0 8px 8px;
+    }
+    .quick-item {
+      display: grid;
+      grid-template-columns: 10px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .quick-item.sel { background: var(--row-hover); outline: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); }
+    .quick-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, #9ca3af); }
+    .quick-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quick-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quick-usage { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+    .quick-usage .hot { color: #ef4444; }
+    .quick-usage .warn { color: #f59e0b; }
+    .quick-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-left: 6px; }
+    .quick-badge.bad { color: #ef4444; }
+    .quick-hint { font-size: 11px; color: var(--muted); padding: 6px 14px 10px; border-top: 1px solid var(--line); }
+    .quick-empty { color: var(--muted); padding: 16px; text-align: center; font-size: 13px; }
+  </style>
+</head>
+<body class="quick">
+  <input id="quickInput" class="field-control quick-input" type="text" placeholder="Switch to account…" autocomplete="off" spellcheck="false" />
+  <div id="quickList" class="quick-list"></div>
+  <div class="quick-hint">↑↓ choose · Enter switch · Esc close · <span id="quickBestHint"></span></div>
+  <script src="format.js"></script>
+  <script src="quick.js"></script>
+</body>
+</html>

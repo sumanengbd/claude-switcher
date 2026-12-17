@@ -17,6 +17,8 @@ const {
 const { storeRoot } = require('./lib/paths');
 const claudeEngine = require('./lib/claude-engine');
 const { zipDirContents, unzipTo } = require('./lib/archive');
+const { computeForecast, futureIso } = require('./lib/insights');
+const packCrypt = require('./lib/pack-crypt');
 
 const ROOT = __dirname;
 const UI_ROOT = path.join(ROOT, 'ui');
@@ -178,11 +180,20 @@ function profilePaths(name) {
   };
 }
 
+/**
+ * Windows PowerShell 5.1 (`Set-Content -Encoding UTF8`) writes a byte-order mark,
+ * which JSON.parse rejects. Without stripping it, a meta.json touched by the
+ * PowerShell engine (rename, setmeta) reads as {} and the next write wipes it.
+ */
+function readJsonFile(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+}
+
 function readMeta(name) {
   const { metaPath } = profilePaths(name);
   if (!fs.existsSync(metaPath)) return {};
   try {
-    return JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+    return readJsonFile(metaPath);
   } catch {
     return {};
   }
@@ -266,6 +277,14 @@ async function enrichStatus(base, { forceUsage = false } = {}) {
             patch.subscriptionType = data.subscriptionType;
           }
           if (data.health) patch.health = data.health;
+          if (data.health === 'signed-in') patch.lastSignedInAt = new Date().toISOString();
+          // Remember reset times so countdowns survive restarts / local-history fallback.
+          if (data.usage && data.usage.fiveHourResetsAt) {
+            patch.fiveHourResetsAt = data.usage.fiveHourResetsAt;
+          }
+          if (data.usage && data.usage.sevenDayResetsAt) {
+            patch.sevenDayResetsAt = data.usage.sevenDayResetsAt;
+          }
           if (Object.keys(patch).length) writeMeta(p.Name, patch);
         } catch (_) {
           // Keep local/cached values.
@@ -292,9 +311,15 @@ async function enrichStatus(base, { forceUsage = false } = {}) {
         p.Subtitle ||
         'Sign in pending';
 
-      const usage = u.usage || null;
-      if (usage) recordUsage(p.Name, usage);
+      let usage = u.usage || null;
+      if (usage) {
+        const fiveReset = futureIso(usage.fiveHourResetsAt || meta.fiveHourResetsAt);
+        const sevenReset = futureIso(usage.sevenDayResetsAt || meta.sevenDayResetsAt);
+        usage = { ...usage, fiveHourResetsAt: fiveReset, sevenDayResetsAt: sevenReset };
+        recordUsage(p.Name, usage);
+      }
       const history = getHistory(p.Name);
+      const cli = meta.cli && typeof meta.cli === 'object' ? meta.cli : {};
 
       return {
         ...p,
@@ -304,6 +329,16 @@ async function enrichStatus(base, { forceUsage = false } = {}) {
         Subtitle: subtitle,
         Usage: usage,
         UsageHistory: history,
+        Forecast: computeForecast(history, usage),
+        Spare: !!meta.spare,
+        NoAutoSwitch: !!meta.noAutoSwitch,
+        PlanCost: typeof meta.planCost === 'number' ? meta.planCost : null,
+        CliDefaults: {
+          cwd: typeof cli.cwd === 'string' ? cli.cwd : '',
+          model: typeof cli.model === 'string' ? cli.model : '',
+          env: typeof cli.env === 'string' ? cli.env : ''
+        },
+        LastSignedInAt: meta.lastSignedInAt || null,
         Label: label,
         Notes: notes,
         Tags: tags,
@@ -534,7 +569,7 @@ function syncBackupToCloud(zipPath) {
   }
 }
 
-function createSharePack(profileName) {
+function createSharePack(profileName, { password = '' } = {}) {
   const name = String(profileName || '').trim();
   if (!name) throw new Error('Profile name required');
   const profilesDir = path.join(STORE, 'profiles');
@@ -592,16 +627,143 @@ Lean login/meta for this profile only (caches excluded). Compatible with Claude 
   }
 
   if (!fs.existsSync(destZip)) throw new Error('Share pack was not created');
-  const cloudCopy = syncBackupToCloud(destZip);
-  const size = fs.statSync(destZip).size;
+
+  // Optional password: replace the plain zip with an encrypted .cspack.
+  let outPath = destZip;
+  if (password) {
+    outPath = destZip.replace(/\.zip$/i, packCrypt.EXT);
+    try {
+      packCrypt.encryptFile(destZip, outPath, password);
+    } finally {
+      try {
+        fs.unlinkSync(destZip);
+      } catch (_) {}
+    }
+  }
+
+  const cloudCopy = syncBackupToCloud(outPath);
+  const size = fs.statSync(outPath).size;
   return {
     ok: true,
-    path: destZip,
+    path: outPath,
+    encrypted: !!password,
     cloudPath: cloudCopy,
     size,
     sizeMB: Math.round((size / (1024 * 1024)) * 10) / 10,
     profile: name
   };
+}
+
+function dirStats(dir) {
+  let files = 0;
+  let bytes = 0;
+  const walk = (d) => {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(d, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      const full = path.join(d, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else {
+        files += 1;
+        try {
+          bytes += fs.statSync(full).size;
+        } catch (_) {}
+      }
+    }
+  };
+  walk(dir);
+  return { files, bytes };
+}
+
+const LOGIN_MARKERS = ['Local State', 'Cookies', 'Network', 'Local Storage', 'config.json'];
+
+/** Read-only look inside a backup: profiles, sizes, and a basic integrity check. */
+function previewBackup(fileName) {
+  const zipPath = resolveBackupZip(fileName);
+  const zipSize = fs.statSync(zipPath).size;
+  let stage = null;
+  try {
+    try {
+      stage = unzipToStage(zipPath);
+    } catch (err) {
+      return {
+        ok: true,
+        file: path.basename(zipPath),
+        valid: false,
+        problems: [`Zip could not be opened: ${err.message}`],
+        profiles: []
+      };
+    }
+    let profilesRoot;
+    try {
+      profilesRoot = findProfilesRoot(stage);
+    } catch (err) {
+      return {
+        ok: true,
+        file: path.basename(zipPath),
+        valid: false,
+        problems: [err.message],
+        profiles: []
+      };
+    }
+
+    const problems = [];
+    const profiles = listStageProfiles(profilesRoot).map((name) => {
+      const src = path.join(profilesRoot, name);
+      const desktop = path.join(src, 'desktop');
+      let meta = {};
+      try {
+        meta = readJsonFile(path.join(src, 'meta.json'));
+      } catch (_) {}
+      const markers = LOGIN_MARKERS.filter((m) => fs.existsSync(path.join(desktop, m)));
+      const stats = dirStats(src);
+      const issues = [];
+      if (!fs.existsSync(desktop)) issues.push('no desktop/ data');
+      else if (!markers.includes('Local State') && !markers.includes('Cookies')) {
+        issues.push('no login data (Local State / Cookies missing)');
+      }
+      issues.forEach((i) => problems.push(`${name}: ${i}`));
+
+      const currentDir = path.join(STORE, 'profiles', name);
+      const curMeta = fs.existsSync(currentDir) ? readMeta(name) : null;
+      const current = curMeta
+        ? { exists: true, email: curMeta.email || null, updatedAt: curMeta.updatedAt || null }
+        : { exists: false };
+      return {
+        name,
+        email: meta.email || null,
+        label: meta.label || null,
+        files: stats.files,
+        bytes: stats.bytes,
+        hasCodeCreds: fs.existsSync(path.join(src, 'code-credentials.json')),
+        loginMarkers: markers,
+        issues,
+        current
+      };
+    });
+    if (!profiles.length) problems.push('Backup contains no profiles');
+
+    return {
+      ok: true,
+      file: path.basename(zipPath),
+      zipBytes: zipSize,
+      valid: problems.length === 0,
+      problems,
+      profiles
+    };
+  } finally {
+    if (stage) {
+      activeStages.delete(stage);
+      try {
+        fs.rmSync(stage, { recursive: true, force: true });
+      } catch (_) {}
+    }
+    cleanBackupStages();
+  }
 }
 
 function parseBackupName(fileName) {
@@ -786,7 +948,7 @@ async function restoreBackup({
         try {
           const metaPath = path.join(dest, 'meta.json');
           if (fs.existsSync(metaPath)) {
-            const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+            const meta = readJsonFile(metaPath);
             meta.name = job.destName;
             meta.displayName = job.destName;
             fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2));
@@ -812,9 +974,9 @@ async function restoreBackup({
   }
 }
 
-function importBackupZip(sourcePath, { restore = false, profileName = null } = {}) {
+function importBackupZip(sourcePath, { restore = false, profileName = null, password = '' } = {}) {
   const src = path.resolve(String(sourcePath || ''));
-  if (!src || !/\.zip$/i.test(src)) throw new Error('Choose a .zip backup file');
+  if (!src || !/\.(zip|cspack)$/i.test(src)) throw new Error('Choose a .zip or .cspack backup file');
   if (!fs.existsSync(src)) throw new Error('Zip file not found');
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -822,7 +984,18 @@ function importBackupZip(sourcePath, { restore = false, profileName = null } = {
     ? `profile-${String(profileName).trim()}-${stamp}.zip`
     : `imported-${stamp}.zip`;
   const dest = path.join(backupsDir(), baseName);
-  fs.copyFileSync(src, dest);
+  if (packCrypt.isEncryptedFile(src)) {
+    try {
+      packCrypt.decryptFile(src, dest, password);
+    } catch (err) {
+      try {
+        if (fs.existsSync(dest)) fs.unlinkSync(dest);
+      } catch (_) {}
+      throw err;
+    }
+  } else {
+    fs.copyFileSync(src, dest);
+  }
 
   const item = listBackups().find((b) => b.name === baseName) || {
     name: baseName,
@@ -838,8 +1011,65 @@ function deleteBackup(fileName) {
   return { ok: true, deleted: path.basename(full) };
 }
 
-function launchClaudeCode(profileName) {
+/** "KEY=value" per line; blank lines and # comments ignored. */
+function parseEnvLines(text) {
+  const vars = [];
+  const invalid = [];
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line);
+    if (!m) {
+      invalid.push(line);
+      continue;
+    }
+    vars.push({ name: m[1], value: m[2] });
+  }
+  return { vars, invalid };
+}
+
+function expandHome(p) {
+  const s = String(p || '').trim();
+  if (s === '~' || s.startsWith('~/') || s.startsWith('~\\')) {
+    return path.join(require('os').homedir(), s.slice(1));
+  }
+  return s;
+}
+
+function normPathForMatch(p) {
+  let s = path.resolve(expandHome(p)).replace(/\\/g, '/').replace(/\/+$/, '');
+  if (process.platform === 'win32' || process.platform === 'darwin') s = s.toLowerCase();
+  return s;
+}
+
+/**
+ * Most specific rule whose pattern matches the folder.
+ * "C:\clients" matches that folder and everything inside it; "*" is a wildcard.
+ */
+function matchProjectRule(folder, rules) {
+  const target = normPathForMatch(folder);
+  let best = null;
+  for (const rule of Array.isArray(rules) ? rules : []) {
+    if (!rule || !rule.pattern || !rule.profile) continue;
+    const pattern = String(rule.pattern).trim();
+    const hasStar = pattern.includes('*');
+    const base = normPathForMatch(hasStar ? pattern.replace(/\*/g, '__STAR__') : pattern).replace(
+      /__star__/gi,
+      '*'
+    );
+    const rx = new RegExp(
+      `^${base.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^]*')}(/.*)?$`
+    );
+    if (!rx.test(target)) continue;
+    const score = base.replace(/\*/g, '').length;
+    if (!best || score > best.score) best = { ...rule, score };
+  }
+  return best ? { pattern: best.pattern, profile: best.profile } : null;
+}
+
+function launchClaudeCode(profileName, { cwd: cwdOverride = null } = {}) {
   const paths = profilePaths(profileName);
+  if (!fs.existsSync(paths.dir)) throw new Error(`Profile '${profileName}' not found`);
   const configDir = path.join(paths.dir, 'claude-code');
   fs.mkdirSync(configDir, { recursive: true });
 
@@ -848,8 +1078,16 @@ function launchClaudeCode(profileName) {
     fs.copyFileSync(paths.codeCredsPath, path.join(configDir, '.credentials.json'));
   }
 
+  const meta = readMeta(profileName);
+  const cli = meta.cli && typeof meta.cli === 'object' ? meta.cli : {};
+  const cwdRaw = cwdOverride || cli.cwd || '';
+  const cwd = cwdRaw && fs.existsSync(expandHome(cwdRaw)) ? path.resolve(expandHome(cwdRaw)) : '';
+  const model = /^[\w.\-[\]:]+$/.test(String(cli.model || '')) ? String(cli.model) : '';
+  const { vars } = parseEnvLines(cli.env);
+  const opts = { cwd, model, vars };
+
   if (process.platform !== 'win32') {
-    return launchClaudeCodeUnix(profileName, configDir);
+    return launchClaudeCodeUnix(profileName, configDir, opts);
   }
 
   const claudeCmd =
@@ -857,20 +1095,26 @@ function launchClaudeCode(profileName) {
       (c) => (c === 'claude' ? true : fs.existsSync(c))
     ) || 'claude';
 
+  const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
+  const envLines = vars.map((v) => `$env:${v.name} = ${q(v.value)}`).join('\n');
+  const location = cwd ? `Set-Location -LiteralPath ${q(cwd)}` : 'Set-Location $env:USERPROFILE';
+  const modelArgs = model ? ` --model ${q(model)}` : '';
+
   // Open a new PowerShell window with CLAUDE_CONFIG_DIR set
   const ps = `
-$env:CLAUDE_CONFIG_DIR = '${configDir.replace(/'/g, "''")}'
-Set-Location $env:USERPROFILE
-Write-Host "Claude Switcher → profile ${profileName}" -ForegroundColor Cyan
+$env:CLAUDE_CONFIG_DIR = ${q(configDir)}
+${envLines}
+${location}
+Write-Host ${q(`Claude Switcher → profile ${profileName}`)} -ForegroundColor Cyan
 Write-Host "CLAUDE_CONFIG_DIR=$env:CLAUDE_CONFIG_DIR"
-& '${String(claudeCmd).replace(/'/g, "''")}'
+& ${q(claudeCmd)}${modelArgs}
 `;
   spawnPowerShell(
     ['-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps],
     { windowsHide: false, detached: true, stdio: 'ignore' }
   ).unref();
 
-  return { ok: true, configDir };
+  return { ok: true, configDir, cwd: cwd || null, model: model || null, profile: profileName };
 }
 
 function shQuote(v) {
@@ -881,7 +1125,8 @@ function shQuote(v) {
  * macOS / Linux: write a small .command script and open it in Terminal.
  * Using `open` on a .command file needs no Automation (AppleScript) permission.
  */
-function launchClaudeCodeUnix(profileName, configDir) {
+function launchClaudeCodeUnix(profileName, configDir, opts = {}) {
+  const { cwd = '', model = '', vars = [] } = opts;
   const home = require('os').homedir();
   const candidates = [
     path.join(home, '.local', 'bin', 'claude'),
@@ -897,12 +1142,13 @@ function launchClaudeCodeUnix(profileName, configDir) {
   const body = `#!/bin/zsh -l
 export CLAUDE_CONFIG_DIR=${shQuote(configDir)}
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-cd "$HOME"
+${vars.map((v) => `export ${v.name}=${shQuote(v.value)}`).join('\n')}
+cd ${cwd ? shQuote(cwd) : '"$HOME"'}
 clear
 printf '\\033[36mClaude Switcher → profile %s\\033[0m\\n' ${shQuote(profileName)}
 echo "CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR"
 if [ -x ${shQuote(claudeCmd)} ] || command -v ${shQuote(claudeCmd)} >/dev/null 2>&1; then
-  exec ${shQuote(claudeCmd)}
+  exec ${shQuote(claudeCmd)}${model ? ` --model ${shQuote(model)}` : ''}
 else
   echo "Claude Code CLI not found. Install it: https://docs.claude.com/en/docs/claude-code"
   exec "$SHELL" -l
@@ -919,7 +1165,7 @@ fi
     const term = ['x-terminal-emulator', 'gnome-terminal', 'konsole', 'xterm'][0];
     spawn(term, ['-e', script], { detached: true, stdio: 'ignore' }).unref();
   }
-  return { ok: true, configDir, script };
+  return { ok: true, configDir, script, cwd: cwd || null, model: model || null, profile: profileName };
 }
 
 async function handleApi(req, res, pathname) {
@@ -1007,6 +1253,22 @@ async function handleApi(req, res, pathname) {
       // Creating from a zip: build empty shell first, then restore login data into it.
       if (fromZip || body.noLaunch) args.push('-NoLaunch');
       args.push('-Force');
+
+      // Import (and decrypt) the zip before creating anything, so a missing or
+      // wrong password never leaves an empty profile behind.
+      let imported = null;
+      if (fromZip) {
+        try {
+          imported = importBackupZip(fromZip, {
+            restore: true,
+            profileName: name,
+            password: body.password || ''
+          });
+        } catch (err) {
+          return sendJson(res, 400, { error: err.message, code: err.code || null });
+        }
+      }
+
       const result = await runPs('add', args);
       usageCache.clear();
       if (!result.ok) {
@@ -1015,7 +1277,6 @@ async function handleApi(req, res, pathname) {
 
       if (fromZip) {
         try {
-          const imported = importBackupZip(fromZip, { restore: true, profileName: name });
           const restored = await restoreBackup({
             file: imported.item.name,
             targetProfile: name,
@@ -1038,6 +1299,7 @@ async function handleApi(req, res, pathname) {
         } catch (err) {
           return sendJson(res, 500, {
             error: `Profile “${name}” was created empty, but restore failed: ${err.message}`,
+            code: err.code || null,
             created: true,
             name
           });
@@ -1062,6 +1324,28 @@ async function handleApi(req, res, pathname) {
         '-NewName', String(body.newName || '')
       ]);
       usageCache.clear();
+      if (result.ok) {
+        // The engine sanitizes the new name the same way (it echoes the raw name back).
+        const from = String(body.name || '');
+        const to = String(body.newName || '')
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .replace(/^_+|_+$/g, '');
+        if (to && to !== from) {
+          // Show the new name (displayName would otherwise keep the old one).
+          const meta = readMeta(to);
+          if (!meta.displayName || meta.displayName === from) writeMeta(to, { displayName: to });
+          // Keep rules, pins and ordering pointing at the renamed account.
+          const s = readSettings();
+          const swap = (n) => (n === from ? to : n);
+          updateSettings({
+            projectRules: (Array.isArray(s.projectRules) ? s.projectRules : []).map((r) =>
+              r && r.profile === from ? { ...r, profile: to } : r
+            ),
+            pinnedProfiles: (Array.isArray(s.pinnedProfiles) ? s.pinnedProfiles : []).map(swap),
+            profileOrder: (Array.isArray(s.profileOrder) ? s.profileOrder : []).map(swap)
+          });
+        }
+      }
       return sendJson(res, result.ok ? 200 : 400, result.ok ? result.data : { error: result.error });
     }
 
@@ -1084,6 +1368,36 @@ async function handleApi(req, res, pathname) {
         patch.tags = body.tags.split(',').map((t) => t.trim()).filter(Boolean);
       }
       if (body.displayName) patch.displayName = String(body.displayName);
+      if (typeof body.spare === 'boolean') patch.spare = body.spare;
+      if (typeof body.noAutoSwitch === 'boolean') patch.noAutoSwitch = body.noAutoSwitch;
+      if (body.planCost === null || body.planCost === '') {
+        patch.planCost = null;
+      } else if (body.planCost !== undefined) {
+        const cost = Number(body.planCost);
+        if (!Number.isFinite(cost) || cost < 0) {
+          return sendJson(res, 400, { error: 'Plan cost must be a positive number' });
+        }
+        patch.planCost = Math.round(cost * 100) / 100;
+      }
+      if (body.cli && typeof body.cli === 'object') {
+        const env = String(body.cli.env || '');
+        const bad = parseEnvLines(env).invalid;
+        if (bad.length) {
+          return sendJson(res, 400, { error: `Invalid environment line: ${bad[0]}` });
+        }
+        const cwd = String(body.cli.cwd || '').trim();
+        if (cwd && !fs.existsSync(cwd)) {
+          return sendJson(res, 400, { error: `Folder not found: ${cwd}` });
+        }
+        patch.cli = {
+          cwd,
+          model: String(body.cli.model || '').trim(),
+          env
+        };
+        if (patch.cli.model && !/^[\w.\-[\]:]+$/.test(patch.cli.model)) {
+          return sendJson(res, 400, { error: 'Model name can only use letters, numbers and . - _ [ ] :' });
+        }
+      }
       const meta = writeMeta(name, patch);
       // Keep PS meta path in sync for color via setmeta when needed
       if (body.color || body.label || body.displayName) {
@@ -1121,7 +1435,7 @@ async function handleApi(req, res, pathname) {
       try {
         return sendJson(res, 200, backupProfiles({ profileName: body.name || null }));
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
       }
     }
 
@@ -1131,7 +1445,7 @@ async function handleApi(req, res, pathname) {
         if (!name) return sendJson(res, 400, { error: 'name required' });
         return sendJson(res, 200, backupProfiles({ profileName: name }));
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
       }
     }
 
@@ -1139,9 +1453,9 @@ async function handleApi(req, res, pathname) {
       try {
         const name = String(body.name || '');
         if (!name) return sendJson(res, 400, { error: 'name required' });
-        return sendJson(res, 200, createSharePack(name));
+        return sendJson(res, 200, createSharePack(name, { password: body.password || '' }));
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
       }
     }
 
@@ -1153,7 +1467,7 @@ async function handleApi(req, res, pathname) {
         const result = await restoreBackup({ file, profiles, targetProfile });
         return sendJson(res, 200, result);
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
       }
     }
 
@@ -1162,7 +1476,11 @@ async function handleApi(req, res, pathname) {
         const sourcePath = String(body.path || '');
         const doRestore = !!body.restore;
         const profileName = body.profileName ? String(body.profileName) : null;
-        const imported = importBackupZip(sourcePath, { restore: doRestore, profileName });
+        const imported = importBackupZip(sourcePath, {
+          restore: doRestore,
+          profileName,
+          password: body.password || ''
+        });
         if (doRestore) {
           const restored = await restoreBackup({
             file: imported.item.name,
@@ -1173,7 +1491,7 @@ async function handleApi(req, res, pathname) {
         }
         return sendJson(res, 200, imported);
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
       }
     }
 
@@ -1181,7 +1499,7 @@ async function handleApi(req, res, pathname) {
       try {
         return sendJson(res, 200, deleteBackup(String(body.file || '')));
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
       }
     }
 
@@ -1198,9 +1516,41 @@ async function handleApi(req, res, pathname) {
 
     if (pathname === '/api/launch-cli') {
       try {
-        return sendJson(res, 200, launchClaudeCode(String(body.name || '')));
+        const folder = body.folder ? String(body.folder) : '';
+        let name = String(body.name || '');
+        let rule = null;
+        if (folder && !fs.existsSync(folder)) {
+          return sendJson(res, 400, { error: `Folder not found: ${folder}` });
+        }
+        // No account given: pick by project rule, else the active account.
+        if (!name && folder) {
+          rule = matchProjectRule(folder, readSettings().projectRules);
+          if (rule) name = rule.profile;
+        }
+        if (!name) {
+          const st = await runPs('json');
+          const active = st.ok && (st.data.Profiles || []).find((p) => p.Active);
+          if (!active) return sendJson(res, 400, { error: 'No active account — pick one first' });
+          name = active.Name;
+        }
+        const result = launchClaudeCode(name, { cwd: folder || null });
+        return sendJson(res, 200, { ...result, rule });
       } catch (err) {
-        return sendJson(res, 500, { error: err.message });
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
+      }
+    }
+
+    if (pathname === '/api/match-rule') {
+      return sendJson(res, 200, {
+        rule: matchProjectRule(String(body.folder || ''), readSettings().projectRules)
+      });
+    }
+
+    if (pathname === '/api/backup-preview') {
+      try {
+        return sendJson(res, 200, previewBackup(String(body.file || '')));
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message, code: err.code || null });
       }
     }
 
@@ -1267,7 +1617,18 @@ function startServer(options = {}) {
   });
 }
 
-module.exports = { startServer, PORT, HOST, APP_VERSION, readSettings, updateSettings };
+module.exports = {
+  startServer,
+  PORT,
+  HOST,
+  APP_VERSION,
+  readSettings,
+  updateSettings,
+  // exported for tests
+  matchProjectRule,
+  launchClaudeCode,
+  parseEnvLines
+};
 
 if (require.main === module) {
   startServer().catch((err) => {

@@ -41,6 +41,26 @@ process.env.CLAUDE_SWITCH_PORT = process.env.CLAUDE_SWITCH_PORT || '47821';
 const { startServer, PORT, APP_VERSION, readSettings, updateSettings } = require('./server');
 const { checkForUpdate, downloadFile } = require('./lib/updater');
 const { renderTrayBadgePng } = require('./lib/tray-badge');
+const { pickBestAccount, formatDuration } = require('./lib/insights');
+const telemetry = require('./lib/telemetry');
+
+let lastTelemetryAttempt = 0;
+/** Anonymous install / activation / daily-active ping (see lib/telemetry.js). */
+function maybeReportUsage(profiles, { force = false } = {}) {
+  const now = Date.now();
+  if (!force && now - lastTelemetryAttempt < 10 * 60 * 1000) return;
+  lastTelemetryAttempt = now;
+  const settings = readSettings();
+  telemetry
+    .report({
+      appDir: __dirname,
+      version: app.getVersion() || APP_VERSION,
+      enabled: settings.telemetryEnabled !== false,
+      isPackaged: app.isPackaged,
+      accounts: (profiles || []).length
+    })
+    .catch(() => {});
+}
 
 const APP_NAME = 'Claude Switcher';
 const iconIco = path.join(__dirname, 'assets', 'icon.ico');
@@ -60,6 +80,11 @@ let autoSwitchTimer = null;
 let backupTimer = null;
 let lastStatus = null;
 const usageAlertState = new Map(); // name -> last alerted bucket
+const limitedState = new Map(); // name -> { window: '5h'|'7d', resetsAt: ms|null }
+const healthState = new Map(); // name -> last seen Health
+const forecastAlerted = new Set(); // "name:resetsAt" already warned
+let quickWindow = null;
+const QUICK_ACCEL = 'CommandOrControl+Alt+K';
 
 function getIcon() {
   return nativeImage.createFromPath(ICON_PATH);
@@ -93,6 +118,58 @@ async function api(pathname, options = {}) {
   return data;
 }
 
+function displayName(p) {
+  return (p && (p.DisplayName || p.Name)) || '';
+}
+
+function untilLabel(iso) {
+  if (!iso) return '';
+  const ms = Date.parse(iso) - Date.now();
+  return ms > 0 ? formatDuration(ms) : '';
+}
+
+/** "5h 42% (1h 12m) · 7d 30%" — reset countdown shown when known. */
+function usageSummary(usage) {
+  if (!usage) return '';
+  const parts = [];
+  if (typeof usage.fiveHour === 'number') {
+    const r = untilLabel(usage.fiveHourResetsAt);
+    parts.push(`5h ${Math.round(usage.fiveHour)}%${r ? ` (${r})` : ''}`);
+  }
+  if (typeof usage.sevenDay === 'number') {
+    const r = untilLabel(usage.sevenDayResetsAt);
+    parts.push(`7d ${Math.round(usage.sevenDay)}%${r && usage.sevenDay >= 50 ? ` (${r})` : ''}`);
+  }
+  return parts.join(' · ');
+}
+
+async function switchTo(p, reason = '') {
+  try {
+    await api('/api/switch', { method: 'POST', body: JSON.stringify({ name: p.Name }) });
+    notify(APP_NAME, reason || `Switched to ${displayName(p)}`);
+    if (mainWindow) mainWindow.webContents.send('status:refresh');
+    refreshTrayMenu();
+    return true;
+  } catch (err) {
+    notify(APP_NAME, err.message || 'Switch failed');
+    return false;
+  }
+}
+
+/** Switch to whichever account has the most room left (Ctrl/Cmd+Alt+0). */
+async function switchToBest() {
+  try {
+    lastStatus = await api('/api/status');
+  } catch (_) {}
+  const profiles = (lastStatus && lastStatus.Profiles) || [];
+  const next = pickBestAccount(profiles, { fiveLimit: 100, sevenLimit: 100 });
+  if (!next) {
+    notify(APP_NAME, 'No other signed-in account has room left right now.');
+    return;
+  }
+  await switchTo(next, `Switched to ${displayName(next)} — ${usageSummary(next.Usage) || 'usage unknown'}`);
+}
+
 async function refreshTrayMenu() {
   if (!tray) return;
   try {
@@ -100,40 +177,52 @@ async function refreshTrayMenu() {
   } catch {
     lastStatus = null;
   }
-
+  buildTrayMenu();
   const profiles = (lastStatus && lastStatus.Profiles) || [];
-  const accountItems = profiles.map((p, idx) => {
-    const usage = p.Usage;
-    const parts = [];
-    if (usage && typeof usage.fiveHour === 'number') parts.push(`5h ${Math.round(usage.fiveHour)}%`);
-    if (usage && typeof usage.sevenDay === 'number') parts.push(`7d ${Math.round(usage.sevenDay)}%`);
-    const usageLabel = parts.length ? ` · ${parts.join(' · ')}` : '';
+  maybeUsageAlerts(profiles);
+  maybeBackInAlerts(profiles);
+  maybeExpiryAlerts(profiles);
+  maybeForecastAlert(profiles);
+  if (lastStatus) maybeReportUsage(profiles);
+}
+
+/** Rebuilds the menu from the last status (cheap; keeps countdowns current). */
+function buildTrayMenu() {
+  if (!tray) return;
+  const profiles = (lastStatus && lastStatus.Profiles) || [];
+  const toItem = (p) => {
+    const idx = profiles.indexOf(p);
+    const usageLabel = usageSummary(p.Usage);
+    const expired = p.Health === 'expired' || p.Health === 'needs-login';
     const pin = p.Pinned ? '★ ' : '';
     return {
-      label: `${p.Active ? '✓ ' : ''}${pin}${p.DisplayName || p.Name}${usageLabel}`,
-      accelerator: idx < 9 ? `CommandOrControl+Alt+${idx + 1}` : undefined,
-      click: async () => {
-        try {
-          await api('/api/switch', {
-            method: 'POST',
-            body: JSON.stringify({ name: p.Name })
-          });
-          notify(APP_NAME, `Switched to ${p.DisplayName || p.Name}`);
-          if (mainWindow) mainWindow.webContents.send('status:refresh');
-          refreshTrayMenu();
-        } catch (err) {
-          notify(APP_NAME, err.message || 'Switch failed');
-        }
-      }
+      label: `${p.Active ? '✓ ' : ''}${pin}${displayName(p)}${usageLabel ? ` · ${usageLabel}` : ''}${
+        expired ? ' · sign-in needed' : ''
+      }`,
+      accelerator: idx >= 0 && idx < 9 ? `CommandOrControl+Alt+${idx + 1}` : undefined,
+      click: () => switchTo(p)
     };
-  });
+  };
+  const regular = profiles.filter((p) => !p.Spare).map(toItem);
+  const spares = profiles.filter((p) => p.Spare).map(toItem);
+  const best = pickBestAccount(profiles, { fiveLimit: 100, sevenLimit: 100 });
 
   const template = [
     { label: `Open ${APP_NAME}`, click: () => showMainWindow() },
+    { label: 'Quick switch…', accelerator: QUICK_ACCEL, click: () => showQuickSwitcher() },
     { type: 'separator' },
-    ...(accountItems.length
-      ? [{ label: 'Accounts', enabled: false }, ...accountItems, { type: 'separator' }]
+    ...(regular.length
+      ? [{ label: 'Accounts', enabled: false }, ...regular, { type: 'separator' }]
       : []),
+    ...(spares.length ? [{ label: 'Spare accounts', enabled: false }, ...spares, { type: 'separator' }] : []),
+    {
+      label: best ? `Switch to most room left (${displayName(best)})` : 'Switch to most room left',
+      enabled: !!best,
+      accelerator: 'CommandOrControl+Alt+0',
+      click: () => switchToBest()
+    },
+    { label: 'Open Claude Code in folder…', click: () => launchCliInFolder() },
+    { type: 'separator' },
     {
       label: 'Stop Claude Desktop',
       click: async () => {
@@ -161,16 +250,13 @@ async function refreshTrayMenu() {
 
   const active = profiles.find((p) => p.Active);
   if (active && active.Usage) {
-    const bits = [active.DisplayName || active.Name];
-    if (typeof active.Usage.fiveHour === 'number') bits.push(`5h ${Math.round(active.Usage.fiveHour)}%`);
-    if (typeof active.Usage.sevenDay === 'number') bits.push(`7d ${Math.round(active.Usage.sevenDay)}%`);
-    tray.setToolTip(`${APP_NAME}\n${bits.join(' · ')}`);
+    const summary = usageSummary(active.Usage);
+    tray.setToolTip(`${APP_NAME}\n${displayName(active)}${summary ? ` · ${summary}` : ''}`);
   } else {
     tray.setToolTip(APP_NAME);
   }
 
   updateTrayBadge(active);
-  maybeUsageAlerts(profiles);
 }
 
 function updateTrayBadge(active) {
@@ -219,6 +305,102 @@ function maybeUsageAlerts(profiles) {
       `${p.DisplayName || p.Name} usage high — 5h ${Math.round(five)}% · 7d ${Math.round(seven)}%`
     );
   }
+}
+
+/**
+ * "Available again": once an account crossed the limit threshold, tell the
+ * user when its window resets (reset time passed, or usage dropped a lot).
+ */
+function maybeBackInAlerts(profiles) {
+  const settings = readSettings();
+  if (settings.backInAlertEnabled === false) return;
+  const limit = Number(settings.autoSwitchThreshold || 90);
+  const sevenLimit = Number(settings.autoSwitchSevenDayThreshold || 95);
+  const now = Date.now();
+  for (const p of profiles || []) {
+    const u = p.Usage;
+    if (!u) continue;
+    const five = typeof u.fiveHour === 'number' ? u.fiveHour : null;
+    const seven = typeof u.sevenDay === 'number' ? u.sevenDay : null;
+    const prev = limitedState.get(p.Name);
+
+    const hitFive = five !== null && five >= limit;
+    const hitSeven = seven !== null && seven >= sevenLimit;
+    if (hitFive || hitSeven) {
+      limitedState.set(p.Name, {
+        window: hitSeven ? '7d' : '5h',
+        resetsAt: Date.parse((hitSeven ? u.sevenDayResetsAt : u.fiveHourResetsAt) || '') || null
+      });
+      continue;
+    }
+    if (!prev) continue;
+
+    const resetPassed = prev.resetsAt && now >= prev.resetsAt;
+    const dropped = prev.window === '7d' ? seven !== null && seven < sevenLimit - 20 : five !== null && five < limit - 30;
+    if (resetPassed || dropped) {
+      limitedState.delete(p.Name);
+      notify(
+        APP_NAME,
+        `${displayName(p)} is available again${usageSummary(u) ? ` — ${usageSummary(u)}` : ''}.`
+      );
+    }
+  }
+}
+
+/** Precise "available again" at the reset moment, without waiting for a fetch. */
+function checkResetTimers() {
+  const settings = readSettings();
+  if (settings.backInAlertEnabled === false) return;
+  const now = Date.now();
+  for (const [name, st] of limitedState) {
+    if (!st.resetsAt || now < st.resetsAt) continue;
+    limitedState.delete(name);
+    const p = ((lastStatus && lastStatus.Profiles) || []).find((x) => x.Name === name);
+    notify(APP_NAME, `${displayName(p) || name}'s ${st.window} limit has reset — it's available again.`);
+  }
+}
+
+/** Notify once when an account's sign-in turns expired / needs login. */
+function maybeExpiryAlerts(profiles) {
+  const settings = readSettings();
+  for (const p of profiles || []) {
+    const bad = p.Health === 'expired' || p.Health === 'needs-login';
+    const prev = healthState.get(p.Name);
+    healthState.set(p.Name, p.Health);
+    if (settings.expiryAlertEnabled === false) continue;
+    // Only alert on a change we saw happen (not on first load for never-signed-in profiles).
+    if (bad && prev && prev !== p.Health && prev === 'signed-in') {
+      notify(
+        APP_NAME,
+        `${displayName(p)}: sign-in has expired. Switch to it and sign in again before you need it.`
+      );
+    }
+  }
+}
+
+/** "At this pace you'll hit 100% in ~25 min" for the active account. */
+function maybeForecastAlert(profiles) {
+  const settings = readSettings();
+  if (settings.forecastAlertEnabled === false) return;
+  const active = (profiles || []).find((p) => p.Active);
+  const f = active && active.Forecast;
+  if (!f || f.resetsFirst) return;
+  const within = Number(settings.forecastAlertMinutes || 30);
+  if (f.minutesToFull > within) return;
+  // One alert per 5h window.
+  const key = `${active.Name}:${(active.Usage && active.Usage.fiveHourResetsAt) || 'window'}`;
+  if (forecastAlerted.has(key)) return;
+  forecastAlerted.add(key);
+  const best = pickBestAccount(profiles, {
+    excludeName: active.Name,
+    fiveLimit: Number(settings.autoSwitchThreshold || 90),
+    sevenLimit: Number(settings.autoSwitchSevenDayThreshold || 95)
+  });
+  notify(
+    APP_NAME,
+    `At this pace ${displayName(active)} hits its 5h limit in ~${formatDuration(f.minutesToFull * 60000)}.` +
+      (best ? ` Best next: ${displayName(best)} (${usageSummary(best.Usage) || 'usage unknown'}).` : '')
+  );
 }
 
 function applyStartupSetting(enabled) {
@@ -292,24 +474,82 @@ function registerHotkeys() {
   const settings = readSettings();
   if (!settings.hotkeysEnabled) return;
 
+  const register = (accel, fn) => {
+    try {
+      if (!globalShortcut.register(accel, fn)) {
+        console.warn(`Hotkey ${accel} is taken by another app`);
+      }
+    } catch (_) {}
+  };
+
   for (let i = 1; i <= 9; i += 1) {
-    const accel = `CommandOrControl+Alt+${i}`;
-    globalShortcut.register(accel, async () => {
+    register(`CommandOrControl+Alt+${i}`, () => {
       const profiles = (lastStatus && lastStatus.Profiles) || [];
       const target = profiles[i - 1];
-      if (!target) return;
-      try {
-        await api('/api/switch', {
-          method: 'POST',
-          body: JSON.stringify({ name: target.Name })
-        });
-        notify(APP_NAME, `Switched to ${target.DisplayName || target.Name}`);
-        if (mainWindow) mainWindow.webContents.send('status:refresh');
-        refreshTrayMenu();
-      } catch (err) {
-        notify(APP_NAME, err.message);
-      }
+      if (target) switchTo(target);
     });
+  }
+  register('CommandOrControl+Alt+0', () => switchToBest());
+  register(QUICK_ACCEL, () => showQuickSwitcher());
+}
+
+/** Small always-on-top launcher: type a few letters, Enter to switch. */
+function showQuickSwitcher() {
+  if (quickWindow && !quickWindow.isDestroyed()) {
+    quickWindow.webContents.send('quick:reset');
+    quickWindow.show();
+    quickWindow.focus();
+    return;
+  }
+  quickWindow = new BrowserWindow({
+    width: 460,
+    height: 380,
+    frame: false,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    center: true,
+    backgroundColor: '#1a1a1a',
+    title: `${APP_NAME} — Quick switch`,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  quickWindow.loadURL(`http://127.0.0.1:${PORT}/quick.html`);
+  quickWindow.once('ready-to-show', () => {
+    quickWindow.show();
+    quickWindow.focus();
+  });
+  quickWindow.on('blur', () => {
+    if (quickWindow && !quickWindow.isDestroyed()) quickWindow.hide();
+  });
+  quickWindow.on('closed', () => {
+    quickWindow = null;
+  });
+}
+
+/** Pick a folder, then open Claude Code with the account its project rule names. */
+async function launchCliInFolder(preferredName = '') {
+  const result = await dialog.showOpenDialog(mainWindow && mainWindow.isVisible() ? mainWindow : undefined, {
+    title: 'Open Claude Code in folder',
+    properties: ['openDirectory']
+  });
+  if (result.canceled || !result.filePaths || !result.filePaths[0]) return null;
+  try {
+    const res = await api('/api/launch-cli', {
+      method: 'POST',
+      body: JSON.stringify({ name: preferredName || '', folder: result.filePaths[0] })
+    });
+    const via = res.rule ? ` (rule: ${res.rule.pattern})` : '';
+    notify(APP_NAME, `Claude Code opened for ${res.profile}${via}`);
+    return res;
+  } catch (err) {
+    notify(APP_NAME, err.message || 'Could not open Claude Code');
+    return null;
   }
 }
 
@@ -321,18 +561,34 @@ function startAutoSwitchMonitor() {
     try {
       const status = await api('/api/status?force=1');
       lastStatus = status;
-      maybeUsageAlerts(status.Profiles || []);
-      const active = (status.Profiles || []).find((p) => p.Active);
-      if (!active || !active.Usage || typeof active.Usage.fiveHour !== 'number') return;
-      if (active.Usage.fiveHour < Number(settings.autoSwitchThreshold || 90)) return;
+      const profiles = status.Profiles || [];
+      maybeUsageAlerts(profiles);
+      maybeBackInAlerts(profiles);
+      maybeExpiryAlerts(profiles);
+      maybeForecastAlert(profiles);
+      buildTrayMenu();
 
-      const next = (status.Profiles || []).find((p) => {
-        if (p.Name === active.Name) return false;
-        if (p.Health === 'expired' || p.Health === 'needs-login') return false;
-        const u = p.Usage && typeof p.Usage.fiveHour === 'number' ? p.Usage.fiveHour : 0;
-        return u < Number(settings.autoSwitchThreshold || 90);
+      const fiveLimit = Number(settings.autoSwitchThreshold || 90);
+      const sevenLimit = Number(settings.autoSwitchSevenDayThreshold || 95);
+      const active = profiles.find((p) => p.Active);
+      if (!active || !active.Usage) return;
+      const five = typeof active.Usage.fiveHour === 'number' ? active.Usage.fiveHour : null;
+      const seven = typeof active.Usage.sevenDay === 'number' ? active.Usage.sevenDay : null;
+      const overFive = five !== null && five >= fiveLimit;
+      const overSeven = seven !== null && seven >= sevenLimit;
+      if (!overFive && !overSeven) return;
+
+      // Most room left; spares last; skips "never auto-switch" accounts.
+      const next = pickBestAccount(profiles, {
+        excludeName: active.Name,
+        fiveLimit,
+        sevenLimit,
+        forAutoSwitch: true
       });
       if (!next) return;
+      const hitText = overSeven
+        ? `hit ${Math.round(seven)}% of its 7-day limit`
+        : `hit ${Math.round(five)}%`;
 
       // Safe mode: never force-switch while Claude Desktop is running (mid-session risk).
       const claudeRunning = !!status.ClaudeRunning || active.Status === 'Running';
@@ -343,7 +599,7 @@ function startAutoSwitchMonitor() {
             usageAlertState.set(key, 'sent');
             notify(
               APP_NAME,
-              `${active.DisplayName || active.Name} hit ${Math.round(active.Usage.fiveHour)}%. Suggested next: ${next.DisplayName || next.Name} (Claude is running — not auto-switched).`
+              `${displayName(active)} ${hitText}. Suggested next: ${displayName(next)} — ${usageSummary(next.Usage) || 'usage unknown'} (Claude is running — not auto-switched).`
             );
           }
         }
@@ -357,7 +613,7 @@ function startAutoSwitchMonitor() {
       if (settings.autoSwitchNotify) {
         notify(
           APP_NAME,
-          `${active.DisplayName || active.Name} hit ${Math.round(active.Usage.fiveHour)}%. Switched to ${next.DisplayName || next.Name}.`
+          `${displayName(active)} ${hitText}. Switched to ${displayName(next)} — ${usageSummary(next.Usage) || 'usage unknown'}.`
         );
       }
       if (mainWindow) mainWindow.webContents.send('status:refresh');
@@ -466,10 +722,36 @@ function wireIpc() {
     return true;
   });
   ipcMain.handle('shell:openPath', (_e, target) => shell.openPath(String(target || '')));
+  ipcMain.handle('cli:openInFolder', (_e, name) => launchCliInFolder(String(name || '')));
+  ipcMain.handle('quick:show', () => showQuickSwitcher());
+  ipcMain.handle('telemetry:info', () => ({
+    installId: telemetry.installId(),
+    configured: !!telemetry.loadConfig(__dirname),
+    devBuild: !app.isPackaged
+  }));
+  ipcMain.handle('telemetry:changed', async () => {
+    // Just turned on (or setup finished): report right away with a fresh account count.
+    try {
+      lastStatus = await api('/api/status');
+    } catch (_) {}
+    maybeReportUsage((lastStatus && lastStatus.Profiles) || [], { force: true });
+    return true;
+  });
+  ipcMain.handle('quick:hide', () => {
+    if (quickWindow && !quickWindow.isDestroyed()) quickWindow.hide();
+  });
+  ipcMain.handle('quick:switched', () => {
+    if (mainWindow) mainWindow.webContents.send('status:refresh');
+    refreshTrayMenu();
+  });
+  ipcMain.handle('quick:openMain', () => {
+    if (quickWindow && !quickWindow.isDestroyed()) quickWindow.hide();
+    showMainWindow();
+  });
   ipcMain.handle('dialog:openZip', async (_e, opts = {}) => {
     const result = await dialog.showOpenDialog(mainWindow || undefined, {
       title: opts.title || 'Import backup zip',
-      filters: [{ name: 'Backup / share pack zip', extensions: ['zip'] }],
+      filters: [{ name: 'Backup / share pack', extensions: ['zip', 'cspack'] }],
       properties: ['openFile']
     });
     if (result.canceled || !result.filePaths || !result.filePaths[0]) return null;
@@ -558,7 +840,12 @@ if (!gotLock) {
     registerHotkeys();
     startAutoSwitchMonitor();
     startBackupScheduler();
+    // Fetch every 60s; rebuild the menu from cache every 15s so countdowns stay live.
     setInterval(() => refreshTrayMenu(), 60_000);
+    setInterval(() => {
+      buildTrayMenu();
+      checkResetTimers();
+    }, 15_000);
   });
 }
 

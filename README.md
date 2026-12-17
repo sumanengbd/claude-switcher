@@ -42,6 +42,15 @@ On first usage refresh macOS may ask to let `security` read **Claude Safe Storag
 
 Profiles live in `~/.claude-switch` on both platforms.
 
+## Privacy: anonymous usage stats
+
+So we know how many people install and use Claude Switcher, the app sends at most one small ping a day with:
+a random install ID (made on your PC), app version, OS, CPU type and **how many** accounts you have.
+It never sends emails, account names, usage or sign-in data. Turn it off in **Settings → Share anonymous usage stats**.
+
+Maintainers: the database setup is in `supabase/telemetry.sql`. Put the project's public anon key in with
+`node scripts/set-telemetry-key.js <anon key>`. The phone dashboard is `docs/stats/` (it asks for the private key in the `cs_admin` table).
+
 ## Develop
 
 ```bash

@@ -34,6 +34,7 @@
       "ui/**/*",
       "assets/**/*",
       "update-config.json",
+      "telemetry-config.json",
       "package.json"
     ],
     "asarUnpack": [

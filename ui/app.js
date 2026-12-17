@@ -14,10 +14,18 @@
     searchQuery: '',
     backups: [],
     backupsFilter: 'all',
-    backupsFocusProfile: null
+    backupsFocusProfile: null,
+    tagFilter: null,
+    accountProfile: null,
+    previewResolver: null
   };
 
   const $ = (id) => document.getElementById(id);
+  const { until, isExpired } = window.CSFormat;
+
+  function findProfile(name) {
+    return ((state.status && state.status.Profiles) || []).find((x) => x.Name === name) || null;
+  }
 
   function toast(msg) {
     const el = $('toast');
@@ -39,9 +47,41 @@
       ...options
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
-    if (data && data.ok === false) throw new Error(data.error || 'Action failed');
+    if (!res.ok || (data && data.ok === false)) {
+      const err = new Error(data.error || (res.ok ? 'Action failed' : `Request failed (${res.status})`));
+      err.code = data.code || null;
+      throw err;
+    }
     return data;
+  }
+
+  const isPasswordError = (err) =>
+    err && (err.code === 'PASSWORD_REQUIRED' || err.code === 'PASSWORD_WRONG');
+
+  /**
+   * Runs fn(password); when the server says the pack is password-protected
+   * (or the password was wrong), asks for it and tries again.
+   */
+  async function withPackPassword(fn) {
+    let password = '';
+    for (;;) {
+      try {
+        return await fn(password);
+      } catch (err) {
+        if (!isPasswordError(err)) throw err;
+        setBusy(false);
+        const entered = await askPrompt({
+          title: 'Password-protected pack',
+          help: err.code === 'PASSWORD_WRONG' ? 'Wrong password — try again.' : 'Enter the password this pack was exported with.',
+          value: '',
+          password: true,
+          okText: 'Unlock'
+        });
+        if (entered === null || entered === '') return null;
+        password = entered;
+        setBusy(true, 'Unlocking pack…');
+      }
+    }
   }
 
   function applyTheme(theme) {
@@ -53,22 +93,25 @@
   function openModal(id) { $(id).classList.remove('hidden'); }
   function closeModal(id) { $(id).classList.add('hidden'); }
 
-  function askPrompt({ title, help, value }) {
+  function askPrompt({ title, help, value, password = false, okText = 'Save' }) {
     return new Promise((resolve) => {
       state.promptResolver = resolve;
       $('promptTitle').textContent = title || 'Edit';
       $('promptHelp').textContent = help || '';
+      $('promptInput').type = password ? 'password' : 'text';
       $('promptInput').value = value || '';
+      $('btnPromptOk').textContent = okText;
       openModal('promptModal');
       setTimeout(() => $('promptInput').focus(), 50);
     });
   }
 
-  function askConfirm({ title, text }) {
+  function askConfirm({ title, text, okText = 'OK' }) {
     return new Promise((resolve) => {
       state.confirmResolver = resolve;
       $('confirmTitle').textContent = title || 'Confirm';
       $('confirmText').textContent = text || '';
+      $('btnConfirmOk').textContent = okText;
       openModal('confirmModal');
     });
   }
@@ -169,11 +212,14 @@
     return '';
   }
 
-  function usageMeter(label, pct) {
+  function usageMeter(label, pct, resetsAt) {
     const value = Math.max(0, Math.min(100, Math.round(pct)));
     const cls = usageLevel(value);
+    const left = until(resetsAt);
+    const resetText = left ? `resets in ${left}` : '';
+    const resetTitle = resetsAt ? ` · resets ${new Date(resetsAt).toLocaleString()}` : '';
     return `
-      <div class="usage-meter ${cls}" title="${label} ${value}%">
+      <div class="usage-meter ${cls}" title="${label} ${value}%${resetTitle}">
         <div class="usage-meter-head">
           <span class="usage-meter-label">${label}</span>
           <span class="usage-meter-pct">${value}%</span>
@@ -181,6 +227,7 @@
         <div class="usage-meter-track">
           <div class="usage-meter-fill" style="width:${value}%"></div>
         </div>
+        ${resetText ? `<div class="usage-meter-reset">${resetText}</div>` : ''}
       </div>
     `;
   }
@@ -188,14 +235,76 @@
   function usagePills(usage) {
     if (!usage) return '';
     const meters = [];
-    if (typeof usage.fiveHour === 'number') meters.push(usageMeter('5h', usage.fiveHour));
-    if (typeof usage.sevenDay === 'number') meters.push(usageMeter('7d', usage.sevenDay));
+    if (typeof usage.fiveHour === 'number') {
+      meters.push(usageMeter('5h', usage.fiveHour, usage.fiveHourResetsAt));
+    }
+    if (typeof usage.sevenDay === 'number') {
+      meters.push(usageMeter('7d', usage.sevenDay, usage.sevenDayResetsAt));
+    }
     if (!meters.length) return '';
     return `<div class="usage-bar">${meters.join('')}</div>`;
   }
 
+  /** "Full in ~40 min" when the current pace hits 100% before the window resets. */
+  function forecastLine(p) {
+    const f = p.Forecast;
+    if (!f || f.resetsFirst) return '';
+    const minutes = f.minutesToFull;
+    if (!(minutes >= 0) || minutes > 300) return '';
+    const cls = minutes <= 30 ? 'hot' : minutes <= 90 ? 'warn' : '';
+    const text = `5h full in ~${window.CSFormat.formatDuration(minutes * 60000)} at this pace`;
+    return `<div class="usage-forecast ${cls}" title="About ${f.ratePerHour}% per hour">${text}</div>`;
+  }
+
+  function allTags() {
+    const seen = new Map();
+    for (const p of (state.status && state.status.Profiles) || []) {
+      for (const t of p.Tags || []) {
+        const key = t.toLowerCase();
+        if (!seen.has(key)) seen.set(key, t);
+      }
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  }
+
+  function renderTagFilter() {
+    const box = $('tagFilter');
+    const tags = allTags();
+    const hasSpare = ((state.status && state.status.Profiles) || []).some((p) => p.Spare);
+    if (state.tagFilter && state.tagFilter !== ':spare' && !tags.some((t) => t.toLowerCase() === state.tagFilter)) {
+      state.tagFilter = null;
+    }
+    if (!tags.length && !hasSpare) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = '';
+    const add = (label, value) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tag-filter-chip' + (state.tagFilter === value ? ' active' : '');
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        state.tagFilter = state.tagFilter === value || value === null ? null : value;
+        renderTagFilter();
+        renderInstances();
+      });
+      box.appendChild(btn);
+    };
+    add('All', null);
+    tags.forEach((t) => add(`#${t}`, t.toLowerCase()));
+    if (hasSpare) add('Spare', ':spare');
+  }
+
   function filteredProfiles() {
-    const profiles = (state.status && state.status.Profiles) || [];
+    let profiles = (state.status && state.status.Profiles) || [];
+    if (state.tagFilter === ':spare') {
+      profiles = profiles.filter((p) => p.Spare);
+    } else if (state.tagFilter) {
+      profiles = profiles.filter((p) => (p.Tags || []).some((t) => t.toLowerCase() === state.tagFilter));
+    }
     const q = (state.searchQuery || '').toLowerCase().trim();
     if (!q) return profiles;
     return profiles.filter((p) => {
@@ -229,7 +338,9 @@
     }
     if (!profiles.length) {
       empty.classList.remove('hidden');
-      empty.textContent = 'No instances match your search.';
+      empty.textContent = state.tagFilter
+        ? 'No instances match this filter.'
+        : 'No instances match your search.';
       return;
     }
     empty.classList.add('hidden');
@@ -255,6 +366,9 @@
             <div class="instance-name-row">
               ${p.Pinned ? '<span class="pin-mark" title="Pinned">★</span>' : ''}
               <div class="instance-name"></div>
+              ${isExpired(p) ? `<span class="state-badge bad" title="${p.Health === 'expired' ? 'Sign-in expired' : 'Not signed in yet'}">${p.Health === 'expired' ? 'Sign-in expired' : 'Needs sign-in'}</span>` : ''}
+              ${p.Spare ? '<span class="state-badge" title="Used last by auto-switch">Spare</span>' : ''}
+              ${p.NoAutoSwitch ? '<span class="state-badge muted" title="Auto-switch never picks this account">No auto</span>' : ''}
             </div>
             <div class="instance-sub"></div>
             <div class="tag-row">${tagsHtml}</div>
@@ -262,6 +376,7 @@
         </div>
         <div class="instance-usage">
           ${usagePills(p.Usage)}
+          ${forecastLine(p)}
           ${sparkline(p.UsageHistory)}
         </div>
         <div class="instance-right">
@@ -405,6 +520,7 @@
     await setVersionLabel(data.Version);
     updateHealthChip(data.HealthSummary);
     formatBackupMeta(data.Settings);
+    renderTagFilter();
     renderInstances();
     fillTransferAccounts();
     maybeShowWizard();
@@ -429,6 +545,17 @@
   }
 
   async function startInstance(name) {
+    const p = findProfile(name);
+    if (p && isExpired(p) && !p.Active) {
+      const ok = await askConfirm({
+        title: p.Health === 'expired' ? 'Sign-in expired' : 'Not signed in',
+        text:
+          `${p.DisplayName || p.Name} ${p.Health === 'expired' ? "has an expired sign-in" : 'is not signed in yet'}. ` +
+          'Claude will open on the sign-in screen and you will need to log in again.\n\nSwitch anyway?',
+        okText: 'Switch and sign in'
+      });
+      if (!ok) return;
+    }
     await withBusy(async () => {
       $('busyText').textContent = 'Closing Claude…';
       await api('/api/switch', { method: 'POST', body: JSON.stringify({ name }) });
@@ -505,6 +632,24 @@
     $('setThreshold').value = s.autoSwitchThreshold || 90;
     $('setAutoOnlyStopped').checked = s.autoSwitchOnlyWhenStopped !== false;
     $('setAutoNotify').checked = s.autoSwitchNotify !== false;
+    $('setSevenThreshold').value = s.autoSwitchSevenDayThreshold || 95;
+    $('setBackInAlert').checked = s.backInAlertEnabled !== false;
+    $('setForecastAlert').checked = s.forecastAlertEnabled !== false;
+    $('setForecastMinutes').value = s.forecastAlertMinutes || 30;
+    $('setExpiryAlert').checked = s.expiryAlertEnabled !== false;
+    $('setCurrency').value = s.currencySymbol || '$';
+    $('setTelemetry').checked = s.telemetryEnabled !== false;
+    if (window.claudeSwitcher?.telemetryInfo) {
+      try {
+        const info = await window.claudeSwitcher.telemetryInfo();
+        const base =
+          'Sends a random install ID, app version, OS and the number of accounts — once a day at most. Never emails, account names, usage or sign-in data.';
+        $('telemetryHelp').textContent = `${base} Your anonymous ID: ${String(info.installId || '').slice(0, 8)}…`;
+      } catch (_) {}
+    }
+    $('setProjectRules').value = (Array.isArray(s.projectRules) ? s.projectRules : [])
+      .map((r) => `${r.pattern} => ${r.profile}`)
+      .join('\n');
     $('setBackupSchedule').value = s.backupSchedule || 'off';
     $('setBackupKeep').value = s.backupKeep || 5;
     $('setBackupCloudDir').value = s.backupCloudDir || '';
@@ -529,9 +674,47 @@
     openModal('settingsModal');
   });
 
+  /** "folder => account" lines → [{ pattern, profile }] (throws on a bad line). */
+  function parseProjectRules(text) {
+    const names = new Map(
+      ((state.status && state.status.Profiles) || []).flatMap((p) => [
+        [p.Name.toLowerCase(), p.Name],
+        [String(p.DisplayName || p.Name).toLowerCase(), p.Name]
+      ])
+    );
+    const rules = [];
+    String(text || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'))
+      .forEach((line) => {
+        const m = /^(.+?)\s*=>\s*(.+)$/.exec(line);
+        if (!m) throw new Error(`Rule needs “folder => account”: ${line}`);
+        const profile = names.get(m[2].trim().toLowerCase());
+        if (!profile) throw new Error(`No account named “${m[2].trim()}” (rule: ${line})`);
+        rules.push({ pattern: m[1].trim(), profile });
+      });
+    return rules;
+  }
+
   $('btnSettingsSave').addEventListener('click', async () => {
+    let projectRules;
+    try {
+      projectRules = parseProjectRules($('setProjectRules').value);
+    } catch (err) {
+      toast(err.message);
+      return;
+    }
     await withBusy(async () => {
       const payload = {
+        autoSwitchSevenDayThreshold: Number($('setSevenThreshold').value || 95),
+        backInAlertEnabled: $('setBackInAlert').checked,
+        forecastAlertEnabled: $('setForecastAlert').checked,
+        forecastAlertMinutes: Number($('setForecastMinutes').value || 30),
+        expiryAlertEnabled: $('setExpiryAlert').checked,
+        currencySymbol: ($('setCurrency').value || '$').trim() || '$',
+        telemetryEnabled: $('setTelemetry').checked,
+        projectRules,
         startWithWindows: $('setStartWindows').checked,
         startMinimizedToTray: $('setStartMinimized').checked,
         hotkeysEnabled: $('setHotkeys').checked,
@@ -555,6 +738,9 @@
       }
       if (window.claudeSwitcher?.refreshTray) {
         await window.claudeSwitcher.refreshTray();
+      }
+      if (payload.telemetryEnabled && window.claudeSwitcher?.telemetryChanged) {
+        window.claudeSwitcher.telemetryChanged().catch(() => {});
       }
       toast('Settings saved');
       closeModal('settingsModal');
@@ -690,16 +876,20 @@
     const fromZip = source === 'zip' ? ($('createZipPath').value || '').trim() : '';
     if (source === 'zip' && !fromZip) return toast('Choose a backup or share pack .zip');
     await withBusy(async () => {
-      const res = await api('/api/create', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          source,
-          fromZip: fromZip || undefined,
-          color: state.selectedColor,
-          includeCode: $('includeCode').checked
+      const res = await withPackPassword((password) =>
+        api('/api/create', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            source,
+            fromZip: fromZip || undefined,
+            password: password || undefined,
+            color: state.selectedColor,
+            includeCode: $('includeCode').checked
+          })
         })
-      });
+      );
+      if (!res) return;
       closeModal('createModal');
       $('createName').value = '';
       $('createZipPath').value = '';
@@ -725,6 +915,9 @@
       closeModal('wizardModal');
       toast('Current login adopted');
       await refreshStatus(true);
+      // First account set up: report the activation now, not at the next 10-minute check.
+      if (window.claudeSwitcher?.refreshTray) await window.claudeSwitcher.refreshTray();
+      if (window.claudeSwitcher?.telemetryChanged) window.claudeSwitcher.telemetryChanged().catch(() => {});
     }, 'Adopting current login…');
   });
 
@@ -819,19 +1012,27 @@
           : item.kind === 'profile'
             ? `profile “${item.profile}”`
             : 'all profiles in this zip';
-    const ok = await askConfirm({
-      title: 'Restore backup',
-      text: `Restore ${scope}?\n\nClaude must be stopped. Current matching profiles are safety-backed up first, then overwritten.`
-    });
-    if (!ok) return;
+    const body = { file: item.name };
+    if (focus) {
+      body.targetProfile = focus;
+      body.profiles = [focus];
+    } else if (item.kind === 'profile' && item.profile) {
+      body.profiles = [item.profile];
+    }
+
+    // Look inside the zip first: what it holds, what it replaces, and whether it is intact.
+    let preview = null;
     await withBusy(async () => {
-      const body = { file: item.name };
-      if (focus) {
-        body.targetProfile = focus;
-        body.profiles = [focus];
-      } else if (item.kind === 'profile' && item.profile) {
-        body.profiles = [item.profile];
-      }
+      preview = await api('/api/backup-preview', {
+        method: 'POST',
+        body: JSON.stringify({ file: item.name })
+      });
+    }, 'Checking backup…');
+    if (!preview) return;
+    const ok = await showRestorePreview(item, preview, scope, body);
+    if (!ok) return;
+
+    await withBusy(async () => {
       const res = await api('/api/restore-backup', {
         method: 'POST',
         body: JSON.stringify(body)
@@ -840,6 +1041,92 @@
       await refreshStatus(true);
       await refreshBackupsList();
     }, 'Restoring backup…');
+  }
+
+  function formatBytes(n) {
+    if (typeof n !== 'number') return '?';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${Math.round((n / (1024 * 1024)) * 10) / 10} MB`;
+  }
+
+  function showRestorePreview(item, preview, scope, body) {
+    const box = $('previewBody');
+    box.innerHTML = '';
+    const when = item.mtime ? new Date(item.mtime).toLocaleString() : 'unknown date';
+
+    const head = document.createElement('p');
+    head.className = 'help';
+    head.textContent = `Restore ${scope} from the backup made ${when} (${formatBytes(preview.zipBytes)}).`;
+    box.appendChild(head);
+
+    const integrity = document.createElement('div');
+    integrity.className = 'health-item ' + (preview.valid ? 'ok' : 'error');
+    integrity.innerHTML = `<strong>${preview.valid ? 'check passed' : 'problems'}</strong>`;
+    integrity.appendChild(
+      document.createTextNode(
+        preview.valid
+          ? 'Zip opens and every profile has login data.'
+          : (preview.problems || []).join(' · ')
+      )
+    );
+    box.appendChild(integrity);
+
+    // Only show the profiles that this restore will touch.
+    const wanted = body.profiles ? new Set(body.profiles) : null;
+    let rows = preview.profiles || [];
+    if (wanted && !body.targetProfile) rows = rows.filter((r) => wanted.has(r.name));
+    if (body.targetProfile && rows.length > 1) rows = rows.filter((r) => r.name === body.targetProfile);
+
+    rows.forEach((r) => {
+      const dest = body.targetProfile || r.name;
+      const current = r.name === dest ? r.current : (findProfile(dest) ? { exists: true } : { exists: false });
+      const el = document.createElement('div');
+      el.className = 'preview-row';
+      const title = document.createElement('div');
+      title.className = 'preview-row-title';
+      title.textContent = r.name === dest ? r.name : `${r.name} → ${dest}`;
+      const meta = document.createElement('div');
+      meta.className = 'backup-row-meta';
+      meta.textContent = [
+        r.email || r.label || null,
+        `${r.files} files · ${formatBytes(r.bytes)}`,
+        r.hasCodeCreds ? 'includes Claude Code login' : null
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const effect = document.createElement('div');
+      effect.className = 'preview-effect' + (current.exists ? ' replace' : '');
+      effect.textContent = current.exists
+        ? `Replaces the current “${dest}”. A safety backup is made first.`
+        : `Adds “${dest}” as a new profile.`;
+      el.append(title, meta, effect);
+      const curEmail = current.email || (findProfile(dest) || {}).Email || null;
+      if (current.exists && curEmail && r.email && curEmail.toLowerCase() !== r.email.toLowerCase()) {
+        const diff = document.createElement('div');
+        diff.className = 'preview-effect replace';
+        diff.textContent = `Different account: “${dest}” is signed in as ${curEmail}, this backup is ${r.email}.`;
+        el.appendChild(diff);
+      }
+      if (r.issues && r.issues.length) {
+        const warn = document.createElement('div');
+        warn.className = 'preview-effect replace';
+        warn.textContent = `Warning: ${r.issues.join(', ')}`;
+        el.appendChild(warn);
+      }
+      box.appendChild(el);
+    });
+
+    const note = document.createElement('p');
+    note.className = 'help';
+    note.textContent = 'Claude must be stopped.';
+    box.appendChild(note);
+
+    $('btnPreviewRestore').textContent = preview.valid ? 'Restore' : 'Restore anyway';
+    openModal('previewModal');
+    return new Promise((resolve) => {
+      state.previewResolver = resolve;
+    });
   }
 
   async function deleteBackupItem(item) {
@@ -868,14 +1155,18 @@
       return;
     }
     await withBusy(async () => {
-      const res = await api('/api/import-backup', {
-        method: 'POST',
-        body: JSON.stringify({
-          path: zipPath,
-          restore,
-          profileName: profileName || null
+      const res = await withPackPassword((password) =>
+        api('/api/import-backup', {
+          method: 'POST',
+          body: JSON.stringify({
+            path: zipPath,
+            restore,
+            profileName: profileName || null,
+            password: password || undefined
+          })
         })
-      });
+      );
+      if (!res) return;
       if (restore) {
         toast(`Imported & restored · ${(res.restored || []).join(', ') || 'done'}`);
         await refreshStatus(true);
@@ -935,22 +1226,48 @@
       const body = $('weeklyBody');
       body.innerHTML = '';
       const profiles = data.profiles || [];
+      // Read settings fresh: the cached status may predate a currency change.
+      const freshSettings = await api('/api/settings').catch(() => null);
+      const cur =
+        (freshSettings && freshSettings.currencySymbol) ||
+        (state.status && state.status.Settings && state.status.Settings.currencySymbol) ||
+        '$';
+      const money = (n) => (typeof n === 'number' ? `${cur}${n.toFixed(2)}` : '—');
+      let totalWeekly = 0;
+      let totalUnused = 0;
+      let costed = 0;
       if (!profiles.length) {
         const tr = document.createElement('tr');
-        tr.innerHTML = '<td colspan="5" class="muted">No samples yet this week.</td>';
+        tr.innerHTML = '<td colspan="7" class="muted">No samples yet this week.</td>';
         body.appendChild(tr);
       } else {
         profiles.forEach((p) => {
+          const acct = findProfile(p.name);
+          const monthly = acct && typeof acct.PlanCost === 'number' ? acct.PlanCost : null;
+          // Monthly price spread over a week; the 7-day peak is the share of the weekly limit used.
+          const weekly = monthly === null ? null : (monthly * 12) / 52;
+          const used = typeof p.peakSevenDay === 'number' ? Math.min(100, p.peakSevenDay) / 100 : null;
+          const unused = weekly !== null && used !== null ? weekly * (1 - used) : null;
+          if (weekly !== null) {
+            costed += 1;
+            totalWeekly += weekly;
+            if (unused !== null) totalUnused += unused;
+          }
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td>${escapeHtml(p.name)}</td>
+            <td>${escapeHtml(acct ? acct.DisplayName || acct.Name : p.name)}</td>
             <td>${pctCell(p.peakFiveHour)}</td>
             <td>${pctCell(p.peakSevenDay)}</td>
             <td>${pctCell(p.avgFiveHour)}</td>
-            <td>${p.activeDays || 0}/7</td>`;
+            <td>${p.activeDays || 0}/7</td>
+            <td>${money(weekly)}</td>
+            <td class="${unused !== null && weekly && unused / weekly > 0.6 ? 'cost-idle' : ''}">${money(unused)}</td>`;
           body.appendChild(tr);
         });
       }
+      $('weeklyCostNote').textContent = costed
+        ? `Plans cost ${money(totalWeekly)} a week in total; about ${money(totalUnused)} of that went unused (by peak 7-day usage). Highlighted accounts used less than 40% of their weekly limit.`
+        : 'Add a monthly plan cost under ⋯ → Account settings to see cost and unused value per account.';
       openModal('weeklyModal');
     }, 'Loading weekly report…');
   }
@@ -1043,6 +1360,14 @@
     if (state.confirmResolver) state.confirmResolver(true);
     state.confirmResolver = null;
   });
+  $('btnPreviewRestore').addEventListener('click', () => {
+    closeModal('previewModal');
+    if (state.previewResolver) state.previewResolver(true);
+    state.previewResolver = null;
+  });
+  $('promptInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btnPromptOk').click();
+  });
 
   document.querySelectorAll('[data-close]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1055,6 +1380,10 @@
       if (id === 'confirmModal' && state.confirmResolver) {
         state.confirmResolver(false);
         state.confirmResolver = null;
+      }
+      if (id === 'previewModal' && state.previewResolver) {
+        state.previewResolver(false);
+        state.previewResolver = null;
       }
     });
   });
@@ -1075,6 +1404,8 @@
         toast(`Opened Claude Code for ${name}`);
       }, 'Opening CLI…');
     }
+    if (act === 'cli-folder') return openCliInFolder(name);
+    if (act === 'account-settings') return openAccountSettings(name);
     if (act === 'pin') {
       const p = ((state.status && state.status.Profiles) || []).find((x) => x.Name === name);
       const pinned = !(p && p.Pinned);
@@ -1102,22 +1433,47 @@
       }, 'Backing up profile…');
     }
     if (act === 'share-pack') {
-      const ok = await askConfirm({
+      const password = await askPrompt({
         title: 'Export share pack',
-        text: `Create a zip + README for “${name}” so you can move this profile to another PC.`
+        help:
+          `Creates a pack of “${name}” to move this profile to another PC. It contains your sign-in, ` +
+          'so set a password (6+ characters) to encrypt it — or leave empty for a plain .zip.',
+        value: '',
+        password: true,
+        okText: 'Export'
       });
-      if (!ok) return;
+      if (password === null) return;
+      if (password && password.length < 6) {
+        toast('Password must be at least 6 characters');
+        return;
+      }
+      if (password) {
+        const again = await askPrompt({
+          title: 'Confirm password',
+          help: 'Type the password again. It cannot be recovered if you forget it.',
+          value: '',
+          password: true,
+          okText: 'Export'
+        });
+        if (again === null) return;
+        if (again !== password) {
+          toast('Passwords do not match');
+          return;
+        }
+      }
       return withBusy(async () => {
         const res = await api('/api/share-pack', {
           method: 'POST',
-          body: JSON.stringify({ name })
+          body: JSON.stringify({ name, password: password || undefined })
         });
         if (res.path && window.claudeSwitcher?.openPath) {
-          await window.claudeSwitcher.openPath(res.path);
+          // Open the containing folder, not the file itself.
+          await window.claudeSwitcher.openPath(res.path.replace(/[\\/][^\\/]+$/, ''));
         }
         const cloud = res.cloudPath ? ' · copied to cloud folder' : '';
-        toast(`Share pack ready · ${res.sizeMB || '?'} MB${cloud}`);
-      }, 'Building share pack…');
+        const kind = res.encrypted ? 'Encrypted share pack (.cspack)' : 'Share pack';
+        toast(`${kind} ready · ${res.sizeMB || '?'} MB${cloud}`);
+      }, password ? 'Encrypting share pack…' : 'Building share pack…');
     }
     if (act === 'restore-profile') {
       return openBackupsModal({ focusProfile: name });
@@ -1187,6 +1543,102 @@
     }
   });
 
+  async function openCliInFolder(name = '') {
+    if (!window.claudeSwitcher?.openCliInFolder) {
+      toast('Folder picker works in the desktop app.');
+      return;
+    }
+    const res = await window.claudeSwitcher.openCliInFolder(name);
+    if (res && res.profile) {
+      toast(`Opened Claude Code for ${res.profile}${res.rule ? ` (rule ${res.rule.pattern})` : ''}`);
+    }
+  }
+
+  function openAccountSettings(name) {
+    const p = findProfile(name);
+    if (!p) return;
+    state.accountProfile = name;
+    $('accountTitle').textContent = `Account settings · ${p.DisplayName || p.Name}`;
+    $('acctSpare').checked = !!p.Spare;
+    $('acctNoAuto').checked = !!p.NoAutoSwitch;
+    $('acctPlanCost').value = typeof p.PlanCost === 'number' ? p.PlanCost : '';
+    const cli = p.CliDefaults || {};
+    $('acctCliCwd').value = cli.cwd || '';
+    $('acctCliModel').value = cli.model || '';
+    $('acctCliEnv').value = cli.env || '';
+    openModal('accountModal');
+  }
+
+  $('btnPickAcctCwd').addEventListener('click', async () => {
+    if (!window.claudeSwitcher?.openDirectoryDialog) {
+      toast('Folder picker works in the desktop app.');
+      return;
+    }
+    const dir = await window.claudeSwitcher.openDirectoryDialog({ title: 'Claude Code start folder' });
+    if (dir) $('acctCliCwd').value = dir;
+  });
+
+  $('btnAccountSave').addEventListener('click', async () => {
+    const name = state.accountProfile;
+    if (!name) return;
+    const costRaw = String($('acctPlanCost').value || '').trim();
+    if (costRaw && !(Number(costRaw) >= 0)) return toast('Plan cost must be a number');
+    await withBusy(async () => {
+      await api('/api/meta', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          spare: $('acctSpare').checked,
+          noAutoSwitch: $('acctNoAuto').checked,
+          planCost: costRaw === '' ? null : Number(costRaw),
+          cli: {
+            cwd: ($('acctCliCwd').value || '').trim(),
+            model: ($('acctCliModel').value || '').trim(),
+            env: $('acctCliEnv').value || ''
+          }
+        })
+      });
+      closeModal('accountModal');
+      toast('Account settings saved');
+      await refreshStatus();
+      if (window.claudeSwitcher?.refreshTray) await window.claudeSwitcher.refreshTray();
+    }, 'Saving…');
+  });
+
+  $('btnCliFolder').addEventListener('click', () => openCliInFolder(''));
+
+  $('btnQuickSwitch').addEventListener('click', () => {
+    // Desktop: the same launcher window as the global hotkey. Browser preview: inline prompt.
+    if (window.claudeSwitcher?.showQuickSwitcher) window.claudeSwitcher.showQuickSwitcher();
+    else openQuickInline();
+  });
+
+  /** In-window quick switch: reuse the prompt with type-ahead over account names. */
+  async function openQuickInline() {
+    const profiles = (state.status && state.status.Profiles) || [];
+    if (!profiles.length) return;
+    const hint = profiles
+      .map((p, i) => `${i < 9 ? `${i + 1}. ` : ''}${p.DisplayName || p.Name}${p.Active ? ' (active)' : ''}`)
+      .join(' · ');
+    const typed = await askPrompt({
+      title: 'Quick switch',
+      help: `Type a name or number. ${hint}`,
+      value: '',
+      okText: 'Switch'
+    });
+    if (!typed) return;
+    const q = typed.trim().toLowerCase();
+    const byNum = /^\d$/.test(q) ? profiles[Number(q) - 1] : null;
+    const match =
+      byNum ||
+      profiles.find((p) => String(p.DisplayName || p.Name).toLowerCase() === q) ||
+      profiles.find((p) => String(p.DisplayName || p.Name).toLowerCase().startsWith(q)) ||
+      profiles.find((p) => String(p.DisplayName || p.Name).toLowerCase().includes(q));
+    if (!match) return toast(`No account matches “${typed}”`);
+    if (match.Active) return toast(`${match.DisplayName || match.Name} is already active`);
+    startInstance(match.Name);
+  }
+
   document.addEventListener('click', (e) => {
     if (!$('rowMenu').classList.contains('hidden') && !$('rowMenu').contains(e.target)) {
       $('rowMenu').classList.add('hidden');
@@ -1203,8 +1655,15 @@
         'confirmModal',
         'healthModal',
         'backupsModal',
-        'weeklyModal'
+        'weeklyModal',
+        'accountModal',
+        'previewModal'
       ].forEach(closeModal);
+      // Settle any pending dialogs as "cancelled".
+      if (state.promptResolver) state.promptResolver(null);
+      if (state.confirmResolver) state.confirmResolver(false);
+      if (state.previewResolver) state.previewResolver(false);
+      state.promptResolver = state.confirmResolver = state.previewResolver = null;
       $('rowMenu').classList.add('hidden');
     }
   });
@@ -1220,6 +1679,9 @@
       });
       document.querySelectorAll('[data-mac-placeholder]').forEach((el) => {
         el.setAttribute('placeholder', el.getAttribute('data-mac-placeholder'));
+      });
+      document.querySelectorAll('[data-mac-title]').forEach((el) => {
+        el.setAttribute('title', el.getAttribute('data-mac-title'));
       });
     } else {
       $('btnMin').addEventListener('click', () => desktop.minimize());

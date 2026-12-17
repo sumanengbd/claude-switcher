@@ -36,9 +36,11 @@
       </div>
 
       <div class="list-tools">
-        <input id="instanceSearch" class="field-control search-input" type="search" placeholder="Search name, label, tags…" />
+        <input id="instanceSearch" class="field-control search-input" type="search" placeholder="Search name, label, notes, tags…" />
+        <button class="btn btn-ghost" id="btnQuickSwitch" type="button" title="Quick switch (Ctrl+Alt+K)" data-mac-title="Quick switch (⌘⌥K)">Quick switch</button>
         <div class="health-chip" id="healthChip" title="Profile health"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span><span class="health-chip-text" id="healthChipText">Health · —</span></div>
       </div>
+      <div class="tag-filter hidden" id="tagFilter" aria-label="Filter by tag"></div>
 
       <section class="card instance-card">
         <div class="table-head">
@@ -59,6 +61,7 @@
           <button class="btn btn-ghost" id="btnBackup" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h5A1.5 1.5 0 0 1 16 6.5V8"/><path d="M4 12h16"/></svg></span>Backups</button>
           <button class="btn btn-ghost" id="btnWeeklyReport" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Weekly report</button>
           <button class="btn btn-ghost" id="btnHealth" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span>Health check</button>
+          <button class="btn btn-ghost" id="btnCliFolder" type="button" title="Pick a folder; project rules choose the account"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3V7Z"/><path d="m8 13 2 1.5L8 16"/></svg></span>Code in folder…</button>
           <button class="btn btn-ghost" id="btnSessions" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Session Manager</button>
           <button class="btn btn-primary" id="btnNew" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>New instance</button>
         </div>
@@ -87,6 +90,7 @@
       </ol>
       <label class="field-label" for="wizardName">Name for your current account</label>
       <input id="wizardName" class="field-control" value="Personal" />
+      <p class="help privacy-note">Claude Switcher sends anonymous usage stats (a random install ID, app version, OS and how many accounts you have) so we know how many people use it. No emails, account names or usage data. Turn it off any time in Settings.</p>
       <div class="modal-footer">
         <button class="btn btn-ghost" id="btnWizardSkip" type="button">Skip for now</button>
         <button class="btn btn-primary" id="btnWizardAdopt" type="button">Adopt current login</button>
@@ -139,7 +143,7 @@
         <button class="icon-btn modal-close" data-close="promptModal" type="button">✕</button>
       </div>
       <p class="help" id="promptHelp"></p>
-      <input id="promptInput" class="field-control" type="text" />
+      <input id="promptInput" class="field-control" type="text" autocomplete="off" />
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="promptModal" type="button">Cancel</button>
         <button class="btn btn-primary" id="btnPromptOk" type="button">Save</button>
@@ -171,8 +175,13 @@
       </div>
       <label class="check-row"><input type="checkbox" id="setStartWindows" /><span data-mac="Open at login">Start with Windows</span></label>
       <label class="check-row"><input type="checkbox" id="setStartMinimized" /><span data-mac="Start hidden in the menu bar">Start minimized to tray</span></label>
-      <label class="check-row"><input type="checkbox" id="setHotkeys" /><span data-mac="Enable hotkeys (⌘⌥1…9)">Enable hotkeys (Ctrl+Alt+1…9)</span></label>
+      <label class="check-row"><input type="checkbox" id="setHotkeys" /><span data-mac="Enable hotkeys (⌘⌥1…9 switch · ⌘⌥0 most room left · ⌘⌥K quick switch)">Enable hotkeys (Ctrl+Alt+1…9 switch · Ctrl+Alt+0 most room left · Ctrl+Alt+K quick switch)</span></label>
       <label class="check-row"><input type="checkbox" id="setUsageAlert" checked /><span data-mac="Usage alerts (notifications)">Usage alerts (tray toast)</span></label>
+      <label class="check-row"><input type="checkbox" id="setBackInAlert" checked /><span>Notify when a limited account is available again</span></label>
+      <label class="check-row"><input type="checkbox" id="setForecastAlert" checked /><span>Warn before the active account hits its 5h limit (at the current pace)</span></label>
+      <label class="field-label" for="setForecastMinutes">Warn this many minutes ahead</label>
+      <input id="setForecastMinutes" class="field-control" type="number" min="5" max="180" value="30" />
+      <label class="check-row"><input type="checkbox" id="setExpiryAlert" checked /><span>Notify when an account's sign-in expires</span></label>
       <label class="check-row win-only"><input type="checkbox" id="setTrayBadge" checked /><span>Show 5h % on tray icon (taskbar ^ notification area)</span></label>
       <p class="help win-only">Pin Claude Switcher in the overflow so the badge stays visible next to the ^ arrow.</p>
       <label class="field-label" for="setAlertThreshold">Usage alert threshold (%)</label>
@@ -180,6 +189,9 @@
       <label class="check-row"><input type="checkbox" id="setAutoSwitch" /><span>Auto-switch when usage exceeds threshold</span></label>
       <label class="field-label" for="setThreshold">Auto-switch threshold (%)</label>
       <input id="setThreshold" class="field-control" type="number" min="50" max="100" value="90" />
+      <label class="field-label" for="setSevenThreshold">Also switch when the 7-day limit passes (%)</label>
+      <input id="setSevenThreshold" class="field-control" type="number" min="50" max="100" value="95" />
+      <p class="help">Auto-switch picks the signed-in account with the most room left. Spare accounts are used last; accounts marked “never auto-switch” are skipped (⋯ → Account settings).</p>
       <label class="check-row"><input type="checkbox" id="setAutoOnlyStopped" checked /><span>Only auto-switch when Claude is stopped (safer)</span></label>
       <label class="check-row"><input type="checkbox" id="setAutoNotify" checked /><span>Notify on auto-switch / suggestion</span></label>
       <label class="field-label" for="setBackupSchedule">Scheduled backup</label>
@@ -196,6 +208,13 @@
         <button class="btn btn-ghost" type="button" id="btnPickCloudDir">Browse…</button>
       </div>
       <p class="help">New backups (and share packs) are copied here. Point at <span data-mac="iCloud Drive, Google Drive, Dropbox">OneDrive, Google Drive</span>, or any synced folder.</p>
+      <label class="field-label" for="setProjectRules">Project → account rules (Claude Code in folder)</label>
+      <textarea id="setProjectRules" class="field-control field-textarea" rows="4" spellcheck="false" placeholder="C:\clients\* => Work&#10;~\personal => Personal" data-mac-placeholder="~/clients/* => Work&#10;~/personal => Personal"></textarea>
+      <p class="help">One rule per line: <code>folder =&gt; account</code>. A folder also covers everything inside it; <code>*</code> is a wildcard; the most specific rule wins. Folders with no rule use the active account.</p>
+      <label class="field-label" for="setCurrency">Currency symbol (plan cost in the weekly report)</label>
+      <input id="setCurrency" class="field-control" type="text" maxlength="4" value="$" />
+      <label class="check-row"><input type="checkbox" id="setTelemetry" checked /><span>Share anonymous usage stats</span></label>
+      <p class="help" id="telemetryHelp">Sends a random install ID, app version, OS and the number of accounts — once a day at most. Never emails, account names, usage or sign-in data.</p>
       <p class="help">Updates come from <strong>GitHub Releases</strong> automatically (Check update in the footer). Windows gets the Setup .exe; macOS gets a .dmg for Apple Silicon and Intel.</p>
       <div class="help" id="settingsAbout"></div>
       <div class="modal-footer">
@@ -249,7 +268,9 @@
     <button type="button" data-act="start"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg></span>Start / Switch</button>
     <button type="button" data-act="stop"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></span>Stop Claude</button>
     <button type="button" data-act="cli"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m7 10 3 2-3 2M12 14h5"/></svg></span>Open Claude Code CLI</button>
+    <button type="button" data-act="cli-folder"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3V7Z"/></svg></span>Open Claude Code in folder…</button>
     <div class="menu-sep" role="separator"></div>
+    <button type="button" data-act="account-settings"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span>Account settings…</button>
     <button type="button" data-act="pin"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.2 4.5 5 .7-3.6 3.5.9 5L12 14.8 7.5 16.7l.9-5L4.8 8.2l5-.7L12 3Z"/></svg></span>Pin / Unpin</button>
     <button type="button" data-act="rename"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16.5 9.5-9.5 3.5 3.5L7.5 20H4v-3.5Z"/><path d="m12 8.5 3.5 3.5"/></svg></span>Rename…</button>
     <button type="button" data-act="label"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l4 5-4 5H4V7Z"/><circle cx="8.5" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></span>Edit label…</button>
@@ -289,6 +310,52 @@
     </div>
   </div>
 
+  <!-- Per-account settings -->
+  <div class="modal-backdrop hidden" id="accountModal">
+    <div class="modal" role="dialog">
+      <div class="modal-header">
+        <h2 id="accountTitle">Account settings</h2>
+        <button class="icon-btn modal-close" data-close="accountModal" type="button">✕</button>
+      </div>
+      <div class="field-label">Switching</div>
+      <label class="check-row"><input type="checkbox" id="acctSpare" /><span>Spare account — used last by auto-switch, listed separately in the <span data-mac="menu bar">tray</span></span></label>
+      <label class="check-row"><input type="checkbox" id="acctNoAuto" /><span>Never auto-switch to this account</span></label>
+      <label class="field-label" for="acctPlanCost">Plan cost per month (optional)</label>
+      <input id="acctPlanCost" class="field-control" type="number" min="0" step="0.01" placeholder="e.g. 100" />
+      <p class="help">Used in the weekly report to show what each plan costs and how much of it you use.</p>
+      <div class="field-label">Claude Code defaults</div>
+      <label class="field-label" for="acctCliCwd">Start folder</label>
+      <div class="path-row">
+        <input id="acctCliCwd" class="field-control" type="text" placeholder="Home folder" />
+        <button class="btn btn-ghost" type="button" id="btnPickAcctCwd">Browse…</button>
+      </div>
+      <label class="field-label" for="acctCliModel">Model (optional)</label>
+      <input id="acctCliModel" class="field-control" type="text" placeholder="e.g. opus, sonnet, claude-opus-5-5" spellcheck="false" />
+      <label class="field-label" for="acctCliEnv">Environment variables (optional)</label>
+      <textarea id="acctCliEnv" class="field-control field-textarea" rows="3" spellcheck="false" placeholder="KEY=value (one per line)"></textarea>
+      <p class="help">Applied when you open Claude Code for this account. “Code in folder…” overrides the start folder.</p>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="accountModal" type="button">Cancel</button>
+        <button class="btn btn-primary" id="btnAccountSave" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restore preview -->
+  <div class="modal-backdrop hidden" id="previewModal">
+    <div class="modal" role="dialog">
+      <div class="modal-header">
+        <h2 id="previewTitle">Restore backup</h2>
+        <button class="icon-btn modal-close" data-close="previewModal" type="button">✕</button>
+      </div>
+      <div id="previewBody" class="preview-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="previewModal" type="button">Cancel</button>
+        <button class="btn btn-primary" id="btnPreviewRestore" type="button">Restore</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Health modal (read-only) -->
   <div class="modal-backdrop hidden" id="healthModal">
     <div class="modal modal-sm" role="dialog">
@@ -322,11 +389,14 @@
               <th>Peak 7d</th>
               <th>Avg 5h</th>
               <th>Days</th>
+              <th title="Monthly plan cost spread over a week">Plan / week</th>
+              <th title="Plan cost × the part of the 7-day limit you did not use">Unused value</th>
             </tr>
           </thead>
           <tbody id="weeklyBody"></tbody>
         </table>
       </div>
+      <p class="help" id="weeklyCostNote"></p>
       <div class="modal-footer">
         <button class="btn btn-primary" data-close="weeklyModal" type="button">Close</button>
       </div>
@@ -349,6 +419,7 @@
     </div>
   </div>
 
+  <script src="format.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

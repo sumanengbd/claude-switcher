@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
+  <meta name="robots" content="noindex" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Claude Switcher · Stats</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111214;
+      --surface: #191a1d;
+      --surface-2: #212226;
+      --line: #2b2d32;
+      --grid: #26282c;
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --text-3: #6f7076;
+      --brand: #e8916f;
+      --brand-ink: #1a1a1a;
+      --series: #338ced;
+      --series-soft: rgba(51, 140, 237, 0.16);
+      --good: #0aac23;
+      --critical: #dc3c3d;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --radius: 16px;
+      --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --bg: #f5f6f8;
+        --surface: #ffffff;
+        --surface-2: #f1f2f4;
+        --line: #e4e6ea;
+        --grid: #eef0f2;
+        --text: #191919;
+        --text-2: #666666;
+        --text-3: #8b8d93;
+        --brand: #d97757;
+        --brand-ink: #ffffff;
+        --series: #257de0;
+        --series-soft: rgba(37, 125, 224, 0.12);
+        --good: #008a17;
+        --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .num { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand img { width: 40px; height: 40px; border-radius: 11px; flex: none; }
+    .brand h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+    .status { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 12px; margin-top: 2px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+    .dot.off { background: var(--text-3); box-shadow: none; }
+    .actions { display: flex; gap: 8px; }
+    .btn {
+      font: inherit; font-weight: 600; font-size: 13px; color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
+      border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:focus-visible, .tab:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+    .btn svg { width: 16px; height: 16px; }
+    .btn.spin svg { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); width: 100%; height: 44px; justify-content: center; font-size: 15px; }
+    .btn.ghost { box-shadow: none; background: transparent; color: var(--text-2); }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; min-width: 0; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .card-title { font-size: 14px; font-weight: 600; margin: 0; }
+    .card-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+    .banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; margin-bottom: 14px;
+      background: var(--series-soft); color: var(--text); font-size: 13px; }
+    .banner svg { flex: none; width: 18px; height: 18px; color: var(--series); margin-top: 1px; }
+
+    /* KPIs */
+    .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+    .kpi { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 132px; }
+    .kpi .label { font-size: 12px; color: var(--text-2); font-weight: 500; }
+    .kpi .value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.1; }
+    .kpi .hint { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+    .kpi .hint b { color: var(--text); font-weight: 600; }
+    .kpi .spark { margin-top: auto; height: 34px; width: 100%; display: block; }
+    .kpi-ring { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+    .kpi-ring .value { margin-top: 0; }
+    .ring { width: 46px; height: 46px; flex: none; }
+
+    /* Layout */
+    .row { display: grid; gap: 12px; margin-top: 12px; }
+    .row.main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    /* Chart */
+    .tabs { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+    .tab { font: inherit; font-size: 12px; font-weight: 600; color: var(--text-2); border: 0; background: transparent;
+      padding: 6px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+    .tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    .chart-summary { display: flex; gap: 22px; margin: 2px 0 10px; flex-wrap: wrap; }
+    .chart-summary .k { font-size: 12px; color: var(--text-2); }
+    .chart-summary .v { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    .chart { position: relative; height: 230px; }
+    .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .chart text { fill: var(--text-3); font-size: 11px; font-family: var(--font); }
+    .tooltip {
+      position: absolute; pointer-events: none; z-index: 2; min-width: 150px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); font-size: 12px; transform: translate(-50%, -100%); white-space: nowrap;
+    }
+    .tooltip .t-date { color: var(--text-2); margin-bottom: 4px; }
+    .tooltip .t-row { display: flex; justify-content: space-between; gap: 14px; }
+    .tooltip .t-row span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+    .tooltip .sw { width: 8px; height: 8px; border-radius: 2px; background: var(--series); }
+    .tooltip .t-row.main span:last-child { font-weight: 700; }
+    details.table { margin-top: 10px; font-size: 12px; color: var(--text-2); }
+    details.table summary { cursor: pointer; }
+    details.table table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+    details.table th, details.table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+    details.table th:first-child, details.table td:first-child { text-align: left; }
+    details.table .scroll { max-height: 220px; overflow: auto; }
+
+    /* Funnel + breakdowns */
+    .bars { display: flex; flex-direction: column; gap: 14px; }
+    .bar-row .top-line { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .bar-row .name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-row .meta { color: var(--text-2); white-space: nowrap; }
+    .bar-row .meta b { color: var(--text); font-weight: 600; }
+    .track { height: 8px; border-radius: 99px; background: var(--surface-2); margin-top: 6px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 99px; background: var(--series); min-width: 3px; transition: width 0.5s ease; }
+    .empty { color: var(--text-3); font-size: 13px; padding: 8px 0; }
+    .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-top: 16px; color: var(--text-3); font-size: 12px; }
+
+    /* Skeleton */
+    .skeleton .value, .skeleton .chart-summary .v { color: transparent; background: var(--surface-2); border-radius: 6px; }
+
+    /* Login */
+    .login { min-height: calc(100vh - 60px); display: grid; place-items: center; }
+    .login .card { width: 100%; max-width: 400px; padding: 24px; }
+    .login img { width: 56px; height: 56px; border-radius: 14px; }
+    .login h1 { font-size: 22px; margin: 14px 0 4px; letter-spacing: -0.01em; }
+    .login p { color: var(--text-2); margin: 0 0 16px; font-size: 13px; }
+    .field { position: relative; margin-bottom: 12px; }
+    .field input {
+      width: 100%; font: inherit; font-size: 16px; height: 46px; padding: 0 44px 0 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+    }
+    .field input:focus { outline: 2px solid var(--series); outline-offset: 1px; }
+    .field button { position: absolute; right: 6px; top: 6px; height: 34px; width: 34px; border: 0; background: transparent; color: var(--text-2); border-radius: 8px; cursor: pointer; }
+    .field button svg { width: 18px; height: 18px; }
+    .error { color: var(--critical); font-size: 13px; margin-top: 10px; min-height: 18px; }
+    .login .note { font-size: 12px; color: var(--text-3); margin-top: 14px; }
+
+    @media (max-width: 1080px) {
+      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .row.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .row.main, .row.three { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .kpi { min-height: 118px; padding: 14px; }
+      .kpi .value { font-size: 26px; }
+      .btn .lbl { display: none; }
+      .chart { height: 200px; }
+      .card-head { flex-direction: column; }
+      .tabs { width: 100%; }
+      .tab { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Key screen -->
+  <div id="login" class="login hidden">
+    <div class="card">
+      <img src="icon.png" alt="" />
+      <h1>Claude Switcher stats</h1>
+      <p>Enter your stats key (table <code>cs_admin</code> in Supabase). It stays on this device.</p>
+      <div class="field">
+        <input id="keyInput" type="password" autocomplete="current-password" placeholder="Stats key" aria-label="Stats key" />
+        <button id="btnPeek" type="button" aria-label="Show key">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <button class="btn primary" id="btnSave" type="button">Open dashboard</button>
+      <div class="error" id="loginError" role="alert"></div>
+      <div class="note">Tip: add this page to your home screen for one-tap access.</div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="app" class="wrap hidden">
+    <header class="top">
+      <div class="brand">
+        <img src="icon.png" alt="" />
+        <div>
+          <h1>Claude Switcher</h1>
+          <div class="status"><span class="dot" id="liveDot"></span><span id="updated">Loading…</span></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnRefresh" type="button" aria-label="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+          <span class="lbl">Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="banner hidden" id="emptyBanner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      <div>No installs have reported yet. Numbers appear once people run a released version with anonymous stats switched on.</div>
+    </div>
+
+    <section class="kpis" id="kpis">
+      <div class="card kpi">
+        <div class="label">Total installs</div>
+        <div class="value num" id="installs">0</div>
+        <div class="hint" id="newInstalls">&nbsp;</div>
+        <svg class="spark" id="sparkInstalls" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+      <div class="card kpi">
+        <div class="label">Activated</div>
+        <div class="kpi-ring">
+          <svg class="ring" viewBox="0 0 46 46" aria-hidden="true">
+            <circle cx="23" cy="23" r="19" fill="none" stroke="var(--surface-2)" stroke-width="6" />
+            <circle id="ringFill" cx="23" cy="23" r="19" fill="none" stroke="var(--series)" stroke-width="6"
+              stroke-linecap="round" stroke-dasharray="0 120" transform="rotate(-90 23 23)" />
+          </svg>
+          <div class="value num" id="activated">0</div>
+        </div>
+        <div class="hint" id="activationRate">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Active today</div>
+        <div class="value num" id="dau">0</div>
+        <div class="hint" id="dauHint">&nbsp;</div>
+        <svg class="spark" id="sparkActive" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+      <div class="card kpi">
+        <div class="label">Active · 7 days</div>
+        <div class="value num" id="wau">0</div>
+        <div class="hint" id="wauHint">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Active · 30 days</div>
+        <div class="value num" id="mau">0</div>
+        <div class="hint" id="mauHint">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Accounts per user</div>
+        <div class="value num" id="avgAccounts">–</div>
+        <div class="hint">average, activated installs</div>
+      </div>
+    </section>
+
+    <section class="row main">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Last 30 days</h2>
+            <div class="card-sub" id="chartSub">Daily active installs</div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Metric">
+            <button class="tab" role="tab" aria-selected="true" data-metric="active">Active</button>
+            <button class="tab" role="tab" aria-selected="false" data-metric="installs">Installs</button>
+            <button class="tab" role="tab" aria-selected="false" data-metric="activations">Activations</button>
+          </div>
+        </div>
+        <div class="chart-summary">
+          <div><div class="k" id="sumK1">Total</div><div class="v num" id="sumV1">0</div></div>
+          <div><div class="k" id="sumK2">Daily average</div><div class="v num" id="sumV2">0</div></div>
+          <div><div class="k" id="sumK3">Peak day</div><div class="v num" id="sumV3">0</div></div>
+        </div>
+        <div class="chart" id="chart">
+          <svg id="chartSvg" role="img" aria-label="Daily chart, last 30 days"></svg>
+          <div class="tooltip hidden" id="tooltip"></div>
+        </div>
+        <details class="table">
+          <summary>Show as table</summary>
+          <div class="scroll"><table id="dailyTable"></table></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Conversion</h2>
+            <div class="card-sub">Share of all installs</div>
+          </div>
+        </div>
+        <div class="bars" id="funnel"></div>
+      </div>
+    </section>
+
+    <section class="row three">
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">Versions</h2><div class="card-sub">Installs seen in 30 days</div></div></div>
+        <div class="bars" id="versions"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">Platforms</h2><div class="card-sub">Installs seen in 30 days</div></div></div>
+        <div class="bars" id="platforms"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">Accounts per install</h2><div class="card-sub">All installs</div></div></div>
+        <div class="bars" id="accounts"></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>Anonymous data only: random install ID, version, OS and account count.</span>
+      <button class="btn ghost" id="btnForget" type="button">Forget key on this device</button>
+    </footer>
+  </div>
+
+  <script>
+    // Public values: the anon (publishable) key can only call cs_track / cs_stats.
+    // Reading stats also needs the private stats key the user enters.
+    const SUPABASE_URL = 'https://aykljjpgwwllkkmqelyo.supabase.co';
+    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5a2xqanBnd3dsbGtrbXFlbHlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjMxNTksImV4cCI6MjExMjQ5OTE1OX0.6L_UshJjT1z7QNWJIjQ7jAqD_WQ9dTqtJfkuexg7vSc';
+    const STORE_KEY = 'cs-stats-key';
+    const NS = 'http://www.w3.org/2000/svg';
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => (n == null || Number.isNaN(n) ? '–' : Number(n).toLocaleString());
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    const shortDate = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const longDate = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+    let data = null;
+    let metric = 'active';
+    let lastLoaded = 0;
+
+    const METRICS = {
+      active: { label: 'Active installs', sub: 'Daily active installs', total: 'Active days' },
+      installs: { label: 'New installs', sub: 'New installs per day', total: 'New installs' },
+      activations: { label: 'Activations', sub: 'Installs that set up their first account', total: 'Activations' }
+    };
+
+    function showLogin(message) {
+      $('app').classList.add('hidden');
+      $('login').classList.remove('hidden');
+      $('loginError').textContent = message || '';
+      setTimeout(() => $('keyInput').focus(), 50);
+    }
+
+    function showApp() {
+      $('login').classList.add('hidden');
+      $('app').classList.remove('hidden');
+    }
+
+    async function load() {
+      const key = localStorage.getItem(STORE_KEY);
+      if (!key) return showLogin();
+      if (!ANON_KEY || ANON_KEY.startsWith('__')) {
+        localStorage.removeItem(STORE_KEY);
+        return showLogin('This page has no Supabase public key yet. Run: node scripts/set-telemetry-key.js <anon key> — then reload.');
+      }
+      const appVisible = !$('app').classList.contains('hidden');
+      if (!appVisible) $('loginError').textContent = 'Loading…';
+      $('btnRefresh').classList.add('spin');
+      let res;
+      try {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/cs_stats`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+          body: JSON.stringify({ p_key: key })
+        });
+      } catch (err) {
+        $('btnRefresh').classList.remove('spin');
+        const msg = 'Could not reach Supabase. Check your internet and try again.';
+        if (!appVisible) return showLogin(msg);
+        $('updated').textContent = 'Offline · showing last data';
+        $('liveDot').classList.add('off');
+        return;
+      }
+      $('btnRefresh').classList.remove('spin');
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        if (body && /invalid stats key/i.test(body.message || '')) {
+          localStorage.removeItem(STORE_KEY);
+          return showLogin('That stats key did not work. Check it and try again.');
+        }
+        const msg = `Error: ${(body && (body.message || body.hint)) || res.status}`;
+        if (!appVisible) {
+          localStorage.removeItem(STORE_KEY);
+          return showLogin(msg);
+        }
+        $('updated').textContent = msg;
+        return;
+      }
+      $('loginError').textContent = '';
+      data = body;
+      lastLoaded = Date.now();
+      showApp();
+      render();
+    }
+
+    /* ---------- rendering ---------- */
+
+    function sparkline(svg, values) {
+      svg.innerHTML = '';
+      if (!values.length) return;
+      const max = Math.max(1, ...values);
+      const min = Math.min(...values);
+      const span = Math.max(1, max - min);
+      const pts = values.map((v, i) => [
+        (i / Math.max(1, values.length - 1)) * 100,
+        31 - ((v - min) / span) * 27
+      ]);
+      const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join('');
+      const area = document.createElementNS(NS, 'path');
+      area.setAttribute('d', `${line}L100,34L0,34Z`);
+      area.setAttribute('fill', 'var(--series-soft)');
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', line);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', 'var(--series)');
+      path.setAttribute('stroke-width', '2');
+      path.setAttribute('vector-effect', 'non-scaling-stroke');
+      path.setAttribute('stroke-linejoin', 'round');
+      svg.append(area, path);
+    }
+
+    function niceMax(v) {
+      if (v <= 4) return 4;
+      const p = Math.pow(10, Math.floor(Math.log10(v)));
+      for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+      return 10 * p;
+    }
+
+    function drawChart() {
+      const days = (data && data.daily) || [];
+      const svg = $('chartSvg');
+      const box = $('chart').getBoundingClientRect();
+      const W = Math.max(280, box.width);
+      const H = Math.max(160, box.height);
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = '';
+      $('tooltip').classList.add('hidden');
+      const padL = 32, padR = 4, padT = 8, padB = 24;
+      const iw = W - padL - padR;
+      const ih = H - padT - padB;
+      const vals = days.map((d) => Number(d[metric]) || 0);
+      const top = niceMax(Math.max(0, ...vals));
+      const y = (v) => padT + ih - (v / top) * ih;
+
+      // Grid + y labels (recessive)
+      for (let i = 0; i <= 4; i++) {
+        const v = (top / 4) * i;
+        const yy = y(v);
+        const gl = document.createElementNS(NS, 'line');
+        gl.setAttribute('x1', padL); gl.setAttribute('x2', W - padR);
+        gl.setAttribute('y1', yy); gl.setAttribute('y2', yy);
+        gl.setAttribute('stroke', i === 0 ? 'var(--line)' : 'var(--grid)');
+        gl.setAttribute('stroke-width', '1');
+        svg.appendChild(gl);
+        const t = document.createElementNS(NS, 'text');
+        t.setAttribute('x', padL - 8); t.setAttribute('y', yy + 4); t.setAttribute('text-anchor', 'end');
+        t.textContent = Number.isInteger(v) ? v : v.toFixed(1);
+        svg.appendChild(t);
+      }
+
+      const n = Math.max(1, days.length);
+      const slot = iw / n;
+      const gap = 2;
+      const bw = Math.max(2, Math.min(22, slot - gap));
+      const r = Math.min(4, bw / 2);
+      const bars = [];
+
+      days.forEach((d, i) => {
+        const v = vals[i];
+        const x = padL + i * slot + (slot - bw) / 2;
+        const h = Math.max(v ? 2 : 0, (v / top) * ih);
+        const yTop = padT + ih - h;
+        // Bar with rounded top only, anchored to baseline.
+        const p = document.createElementNS(NS, 'path');
+        const rr = Math.min(r, h);
+        p.setAttribute('d', h
+          ? `M${x},${padT + ih}V${yTop + rr}Q${x},${yTop} ${x + rr},${yTop}H${x + bw - rr}Q${x + bw},${yTop} ${x + bw},${yTop + rr}V${padT + ih}Z`
+          : '');
+        p.setAttribute('fill', 'var(--series)');
+        svg.appendChild(p);
+        bars.push(p);
+
+        // x labels: first, last and every ~7 days
+        if (i === 0 || i === days.length - 1 || (i % 7 === 0 && i < days.length - 3)) {
+          const t = document.createElementNS(NS, 'text');
+          t.setAttribute('x', x + bw / 2);
+          t.setAttribute('y', H - 6);
+          t.setAttribute('text-anchor', i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle');
+          t.textContent = i === days.length - 1 ? 'Today' : shortDate(d.day);
+          svg.appendChild(t);
+        }
+      });
+
+      // Hover layer: full-height hit targets bigger than the bars.
+      const hover = document.createElementNS(NS, 'rect');
+      hover.setAttribute('fill', 'var(--series-soft)');
+      hover.setAttribute('rx', '6');
+      hover.setAttribute('visibility', 'hidden');
+      svg.insertBefore(hover, svg.firstChild);
+
+      const tip = $('tooltip');
+      const m = METRICS[metric];
+      days.forEach((d, i) => {
+        const hit = document.createElementNS(NS, 'rect');
+        hit.setAttribute('x', padL + i * slot);
+        hit.setAttribute('y', padT);
+        hit.setAttribute('width', slot);
+        hit.setAttribute('height', ih);
+        hit.setAttribute('fill', 'transparent');
+        const show = () => {
+          hover.setAttribute('x', padL + i * slot);
+          hover.setAttribute('y', padT);
+          hover.setAttribute('width', slot);
+          hover.setAttribute('height', ih);
+          hover.setAttribute('visibility', 'visible');
+          bars.forEach((b, j) => b.setAttribute('opacity', j === i ? '1' : '0.45'));
+          tip.innerHTML = `
+            <div class="t-date">${longDate(d.day)}</div>
+            <div class="t-row main"><span><i class="sw"></i>${m.label}</span><span class="num">${fmt(d[metric])}</span></div>
+            ${['active', 'installs', 'activations'].filter((k) => k !== metric).map((k) =>
+              `<div class="t-row"><span>${METRICS[k].label}</span><span class="num">${fmt(d[k])}</span></div>`).join('')}`;
+          tip.classList.remove('hidden');
+          const scale = box.width / W;
+          let left = (padL + i * slot + slot / 2) * scale;
+          const tw = tip.offsetWidth;
+          left = Math.min(Math.max(left, tw / 2), box.width - tw / 2);
+          tip.style.left = `${left}px`;
+          tip.style.top = `${Math.max(0, y(vals[i]) * scale - 10)}px`;
+        };
+        hit.addEventListener('mouseenter', show);
+        hit.addEventListener('touchstart', show, { passive: true });
+        svg.appendChild(hit);
+      });
+      svg.onmouseleave = () => {
+        hover.setAttribute('visibility', 'hidden');
+        bars.forEach((b) => b.setAttribute('opacity', '1'));
+        tip.classList.add('hidden');
+      };
+
+      // Summary
+      const total = vals.reduce((s, v) => s + v, 0);
+      const peakIdx = vals.indexOf(Math.max(...vals, 0));
+      $('chartSub').textContent = m.sub;
+      $('sumK1').textContent = m.total;
+      $('sumV1').textContent = fmt(total);
+      $('sumV2').textContent = days.length ? (total / days.length).toFixed(1) : '0';
+      $('sumK3').textContent = peakIdx >= 0 && vals[peakIdx] ? `Peak · ${shortDate(days[peakIdx].day)}` : 'Peak day';
+      $('sumV3').textContent = fmt(vals[peakIdx] || 0);
+    }
+
+    function barList(el, rows, total, { emptyText = 'No data yet' } = {}) {
+      el.innerHTML = '';
+      if (!rows || !rows.length || !total) {
+        el.innerHTML = `<div class="empty">${emptyText}</div>`;
+        return;
+      }
+      rows.forEach((r) => {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        const share = r.share != null ? r.share : pct(r.count, total);
+        row.innerHTML = `
+          <div class="top-line">
+            <span class="name"></span>
+            <span class="meta num"><b>${fmt(r.count)}</b> · ${share}%</span>
+          </div>
+          <div class="track"><div class="fill" style="width:${Math.min(100, share)}%"></div></div>`;
+        row.querySelector('.name').textContent = r.name;
+        el.appendChild(row);
+      });
+    }
+
+    function prettyPlatform(raw) {
+      const [os, arch] = String(raw || '').trim().split(/\s+/);
+      if (os === 'win32') return `Windows${arch === 'arm64' ? ' (ARM)' : ''}`;
+      if (os === 'darwin') return `macOS · ${arch === 'arm64' ? 'Apple Silicon' : 'Intel'}`;
+      if (os === 'linux') return 'Linux';
+      return raw || 'Unknown';
+    }
+
+    function render() {
+      const d = data;
+      const days = d.daily || [];
+      $('emptyBanner').classList.toggle('hidden', d.installs > 0);
+      $('liveDot').classList.remove('off');
+      updateAgo();
+
+      $('installs').textContent = fmt(d.installs);
+      $('newInstalls').innerHTML = `<b>+${fmt(d.new_7d)}</b> this week · <b>+${fmt(d.new_today)}</b> today`;
+
+      // Cumulative installs over 30 days for the sparkline.
+      let running = d.installs - days.reduce((s, x) => s + x.installs, 0);
+      sparkline($('sparkInstalls'), days.map((x) => (running += x.installs)));
+
+      $('activated').textContent = fmt(d.activated);
+      const rate = pct(d.activated, d.installs);
+      $('activationRate').innerHTML = `<b>${rate}%</b> of installs`;
+      const C = 2 * Math.PI * 19;
+      $('ringFill').setAttribute('stroke-dasharray', `${(rate / 100) * C} ${C}`);
+      $('ringFill').setAttribute('visibility', rate > 0 ? 'visible' : 'hidden');
+
+      $('dau').textContent = fmt(d.dau);
+      const yesterday = days.length > 1 ? days[days.length - 2].active : 0;
+      const diff = d.dau - yesterday;
+      $('dauHint').innerHTML = days.length > 1 ? `${diff >= 0 ? '▲' : '▼'} <b>${fmt(Math.abs(diff))}</b> vs yesterday` : '&nbsp;';
+      sparkline($('sparkActive'), days.map((x) => x.active));
+
+      $('wau').textContent = fmt(d.wau);
+      $('wauHint').innerHTML = `<b>${pct(d.wau, d.installs)}%</b> of installs`;
+      $('mau').textContent = fmt(d.mau);
+      $('mauHint').innerHTML = `<b>${pct(d.mau, d.installs)}%</b> of installs`;
+      $('avgAccounts').textContent = d.avg_accounts == null ? '–' : Number(d.avg_accounts).toFixed(1);
+
+      drawChart();
+
+      // Daily table (accessible alternative to the chart).
+      $('dailyTable').innerHTML =
+        '<thead><tr><th>Day</th><th>Active</th><th>Installs</th><th>Activations</th></tr></thead><tbody>' +
+        days.slice().reverse().map((x) =>
+          `<tr><td>${longDate(x.day)}</td><td>${fmt(x.active)}</td><td>${fmt(x.installs)}</td><td>${fmt(x.activations)}</td></tr>`).join('') +
+        '</tbody>';
+
+      barList($('funnel'), [
+        { name: 'Installed', count: d.installs, share: d.installs ? 100 : 0 },
+        { name: 'Activated', count: d.activated },
+        { name: 'Active this month', count: d.mau },
+        { name: 'Active this week', count: d.wau },
+        { name: 'Active today', count: d.dau }
+      ], d.installs, { emptyText: 'No installs yet' });
+
+      const versions = d.versions || [];
+      const vTotal = versions.reduce((s, x) => s + x.count, 0);
+      barList($('versions'), versions.slice(0, 6).map((v) => ({ ...v, name: v.name === '?' ? 'Unknown' : `v${v.name}` })), vTotal);
+
+      const platforms = d.platforms || [];
+      const pTotal = platforms.reduce((s, x) => s + x.count, 0);
+      barList($('platforms'), platforms.map((p) => ({ ...p, name: prettyPlatform(p.name) })), pTotal);
+
+      const accounts = d.accounts || [];
+      const aTotal = accounts.reduce((s, x) => s + x.count, 0);
+      barList($('accounts'), accounts.map((a) => ({
+        ...a, name: a.name === '0' ? 'Not set up' : `${a.name} account${a.name === '1' ? '' : 's'}`
+      })), aTotal);
+    }
+
+    function updateAgo() {
+      if (!lastLoaded) return;
+      const s = Math.round((Date.now() - lastLoaded) / 1000);
+      $('updated').textContent = s < 45 ? 'Updated just now' : s < 3600 ? `Updated ${Math.round(s / 60)} min ago` : `Updated ${new Date(lastLoaded).toLocaleTimeString()}`;
+    }
+
+    /* ---------- events ---------- */
+
+    $('btnSave').addEventListener('click', () => {
+      const v = $('keyInput').value.trim();
+      if (!v) { $('loginError').textContent = 'Enter your stats key.'; return; }
+      localStorage.setItem(STORE_KEY, v);
+      $('keyInput').value = '';
+      load();
+    });
+    $('keyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnSave').click(); });
+    $('btnPeek').addEventListener('click', () => {
+      const i = $('keyInput');
+      i.type = i.type === 'password' ? 'text' : 'password';
+    });
+    $('btnRefresh').addEventListener('click', load);
+    $('btnForget').addEventListener('click', () => { localStorage.removeItem(STORE_KEY); data = null; showLogin(); });
+    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+      metric = t.dataset.metric;
+      document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+      if (data) drawChart();
+    }));
+    // On touch screens, tapping outside the chart closes its tooltip.
+    document.addEventListener('touchstart', (e) => {
+      if (!$('chart').contains(e.target)) $('chartSvg').onmouseleave && $('chartSvg').onmouseleave();
+    }, { passive: true });
+    let resizeTimer;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && drawChart(), 120); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && localStorage.getItem(STORE_KEY) && Date.now() - lastLoaded > 60_000) load();
+    });
+    setInterval(() => {
+      updateAgo();
+      if (!document.hidden && data && Date.now() - lastLoaded > 5 * 60_000) load();
+    }, 30_000);
+    load();
+  </script>
+</body>
+</html>

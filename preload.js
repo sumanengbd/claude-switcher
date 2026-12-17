@@ -12,6 +12,18 @@ contextBridge.exposeInMainWorld('claudeSwitcher', {
   applyHotkeys: () => ipcRenderer.invoke('settings:applyHotkeys'),
   refreshTray: () => ipcRenderer.invoke('settings:refreshTray'),
   openPath: (p) => ipcRenderer.invoke('shell:openPath', p),
+  openCliInFolder: (name) => ipcRenderer.invoke('cli:openInFolder', name || ''),
+  showQuickSwitcher: () => ipcRenderer.invoke('quick:show'),
+  telemetryInfo: () => ipcRenderer.invoke('telemetry:info'),
+  telemetryChanged: () => ipcRenderer.invoke('telemetry:changed'),
+  quickHide: () => ipcRenderer.invoke('quick:hide'),
+  quickSwitched: () => ipcRenderer.invoke('quick:switched'),
+  quickOpenMain: () => ipcRenderer.invoke('quick:openMain'),
+  onQuickReset: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on('quick:reset', handler);
+    return () => ipcRenderer.removeListener('quick:reset', handler);
+  },
   openZipDialog: (opts) => ipcRenderer.invoke('dialog:openZip', opts || {}),
   openDirectoryDialog: (opts) => ipcRenderer.invoke('dialog:openDirectory', opts || {}),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
