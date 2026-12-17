@@ -290,7 +290,8 @@
     .made a { color: var(--text); font-weight: 600; text-decoration: none; background: linear-gradient(var(--brand), var(--brand)) 0 100% / 0 1.5px no-repeat; transition: background-size .3s var(--ease), color .2s; }
     .made a:hover { color: var(--brand); background-size: 100% 1.5px; }
     .made .role { color: var(--text-2); }
-    .owner { color: var(--text-3); text-decoration: none; opacity: .55; font-size: 12px; }
+    .foot-left { display: inline-flex; align-items: center; gap: 10px; }
+    .owner { color: var(--text-3); text-decoration: none; opacity: .6; font-size: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
     .owner:hover { opacity: 1; text-decoration: underline; }
 
     /* Contact dialog */
@@ -692,11 +693,10 @@
           <a href="https://github.com/sumanengbd/claude-switcher/issues" rel="noopener">Issues</a>
           <button type="button" data-contact>Contact</button>
         </div>
-        <p class="fine" style="text-align:right"><a class="owner" href="stats/" rel="nofollow">Maintainer</a></p>
       </div>
     </div>
     <div class="wrap foot-bottom">
-      <span>© <span id="year">2026</span> Claude Switcher</span>
+      <span class="foot-left"><span>© <span id="year">2026</span> Claude Switcher</span><a class="owner" href="stats/" rel="nofollow">Maintainer</a></span>
       <span class="made">Designed &amp; developed by <a href="https://github.com/sumanengbd" rel="noopener author">Suman Ali</a> <span class="role">· Full Stack Developer</span></span>
     </div>
   </footer>
