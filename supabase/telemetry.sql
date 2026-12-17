@@ -182,12 +182,12 @@ grant execute on function public.cs_track(uuid, text, text, text, text, int) to 
 
 -- ---------- called by the stats page ----------
 
--- Returns aggregates, or {"error": ...}. Errors are returned (not raised) so the
--- failed-guess counters are saved. 5 wrong keys within 2 minutes lock that sender
--- out for 30 seconds; 100 wrong keys in total per hour lock everyone out until the
--- hour ends. Error replies include retry_after (seconds) and attempts_left so the
--- stats page can show a countdown.
-create or replace function public.cs_stats(p_key text)
+-- Checks the private stats key. Returns null when it is right, otherwise an
+-- {"error": ...} reply. Errors are returned (not raised) so failed-guess counters
+-- are saved. 5 wrong keys within 2 minutes lock that sender out for 30 seconds;
+-- 100 wrong keys in total per hour lock everyone out until the hour ends. Replies
+-- include retry_after (seconds) and attempts_left for the page's countdown.
+create or replace function public.cs_auth(p_key text)
 returns json
 language plpgsql
 security definer
@@ -199,10 +199,8 @@ declare
   ep      double precision := extract(epoch from now());
   hr      text := to_char(now() at time zone 'utc', 'YYYYMMDDHH24');
   hr_s    int := greatest(1, ceil(3600 - (ep - floor(ep / 3600) * 3600))::int);
-  today   date := (now() at time zone 'utc')::date;
   lock_to timestamptz;
   fails   int;
-  result  json;
 begin
   select expires_at into lock_to from cs_throttle where key = 'lock:' || who and expires_at > now();
   if lock_to is not null then
@@ -225,6 +223,28 @@ begin
       return json_build_object('error', 'invalid stats key', 'attempts_left', 0, 'retry_after', 30);
     end if;
     return json_build_object('error', 'invalid stats key', 'attempts_left', 5 - fails, 'retry_after', 0);
+  end if;
+  return null;
+end;
+$$;
+
+revoke all on function public.cs_auth(text) from public, anon, authenticated;
+
+-- Returns aggregates, or the {"error": ...} reply from cs_auth.
+create or replace function public.cs_stats(p_key text)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  today   date := (now() at time zone 'utc')::date;
+  denied  json;
+  result  json;
+begin
+  denied := cs_auth(p_key);
+  if denied is not null then
+    return denied;
   end if;
 
   select json_build_object(

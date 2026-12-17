@@ -2,13 +2,15 @@
 
 Multi-account manager for Claude Desktop. Switch profiles, track usage, lean backups, and check for updates from GitHub Releases.
 
+🌐 **Website:** [sumanengbd.github.io/claude-switcher](https://sumanengbd.github.io/claude-switcher/): features, FAQ, the latest download and a form to report issues.
+
 [![Watch the Claude Switcher demo](https://img.youtube.com/vi/xgNLRF_CWqw/maxresdefault.jpg)](https://youtu.be/xgNLRF_CWqw)
 
 ▶ **[Watch the 96-second demo](https://youtu.be/xgNLRF_CWqw)** — every Claude account, one click away. No sign-out.
 
 ## Download
 
-All installers are on **[Releases](https://github.com/sumanengbd/claude-switcher/releases/latest)**.
+Get the latest version from the **[website](https://sumanengbd.github.io/claude-switcher/#download)** or **[Releases](https://github.com/sumanengbd/claude-switcher/releases/latest)**.
 
 | Platform | File |
 | --- | --- |
@@ -51,6 +53,11 @@ IP addresses are not stored: to block spam, the server keeps only a salted one-w
 
 Maintainers: the database setup is in `supabase/telemetry.sql`. Put the project's public anon key in with
 `node scripts/set-telemetry-key.js <anon key>`. The phone dashboard is `docs/stats/` (it asks for the private key in the `cs_admin` table).
+
+The website is `docs/index.html`, served by GitHub Pages from the `docs` folder on `main`. Its download buttons and version
+number read the latest GitHub release when the page loads, so publishing a release updates the site with no edits.
+The contact form saves messages with `cs_contact` (setup in `supabase/contact.sql`, run after `telemetry.sql`), limited to
+5 per sender per hour and 100 a day in total. Read them under **Messages** on the stats page, which needs the stats key.
 The database drops malformed pings, limits new installs per sender (20/day) and in total (500/hour), and
 locks out a sender for 30 seconds after 5 wrong stats keys within 2 minutes. Stats keys must be at least 10 characters.
 

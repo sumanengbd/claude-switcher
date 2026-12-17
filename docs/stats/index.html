@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
-  <meta name="robots" content="noindex" />
+  <meta name="robots" content="noindex, nofollow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Claude Switcher · Stats</title>
@@ -67,6 +67,26 @@
     .wrap { max-width: 1180px; margin: 0 auto; }
     .num { font-variant-numeric: tabular-nums; }
     .hidden { display: none !important; }
+    /* Messages */
+    .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--brand); color: var(--brand-ink); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+    .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+    .seg button { font: inherit; font-size: 12px; font-weight: 600; border: 0; background: none; color: var(--text-2); padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    .msgs { display: grid; gap: 10px; }
+    .msg { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); }
+    .msg.done { opacity: .62; }
+    .msg-top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; color: var(--text-2); }
+    .kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+    .kind.bug { background: color-mix(in srgb, var(--critical) 16%, transparent); color: var(--critical); }
+    .kind.feature { background: var(--series-soft); color: var(--series); }
+    .msg-from { font-weight: 600; color: var(--text); }
+    .msg-from a { color: var(--series); }
+    .msg-body { margin: 10px 0 12px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .msg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn.sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn.danger { color: var(--critical); }
+    .btn.danger.armed { background: var(--critical); color: #fff; border-color: var(--critical); }
+    .messages-card { margin-top: 12px; scroll-margin-top: 16px; }
 
     /* Header */
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
@@ -77,6 +97,7 @@
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
     .dot.off { background: var(--text-3); box-shadow: none; }
     .actions { display: flex; gap: 8px; }
+    a.btn { text-decoration: none; }
     .btn {
       font: inherit; font-weight: 600; font-size: 13px; color: var(--text);
       display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
@@ -229,6 +250,10 @@
         </div>
       </div>
       <div class="actions">
+        <a class="btn" id="btnMessages" href="#messages" aria-label="Messages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H8l-4 4z"/></svg>
+          <span class="lbl">Messages</span><span class="badge hidden" id="msgBadge">0</span>
+        </a>
         <button class="btn" id="btnRefresh" type="button" aria-label="Refresh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
           <span class="lbl">Refresh</span>
@@ -337,6 +362,18 @@
       </div>
     </section>
 
+    <section class="card messages-card" id="messages" aria-labelledby="messages-title">
+      <div class="card-head">
+        <div><h2 class="card-title" id="messages-title">Messages</h2><div class="card-sub" id="msgSub">From the contact form on the landing page</div></div>
+        <div class="seg" role="group" aria-label="Filter messages">
+          <button type="button" data-filter="open" aria-pressed="true">Open</button>
+          <button type="button" data-filter="done" aria-pressed="false">Done</button>
+          <button type="button" data-filter="all" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <div class="msgs" id="msgList"><div class="empty">Loading…</div></div>
+    </section>
+
     <footer class="foot">
       <span>Anonymous data only: random install ID, version, OS and account count.</span>
       <button class="btn ghost" id="btnForget" type="button">Forget key on this device</button>
@@ -344,8 +381,8 @@
   </div>
 
   <script>
-    // Public values: the anon (publishable) key can only call cs_track / cs_stats.
-    // Reading stats also needs the private stats key the user enters.
+    // Public values: the anon (publishable) key can only call cs_track / cs_stats /
+    // cs_contact / cs_inbox / cs_inbox_set; stats and messages need the private stats key.
     const SUPABASE_URL = 'https://aykljjpgwwllkkmqelyo.supabase.co';
     const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5a2xqanBnd3dsbGtrbXFlbHlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjMxNTksImV4cCI6MjExMjQ5OTE1OX0.6L_UshJjT1z7QNWJIjQ7jAqD_WQ9dTqtJfkuexg7vSc';
     const STORE_KEY = 'cs-stats-key';
@@ -480,6 +517,122 @@
       lastLoaded = Date.now();
       showApp();
       render();
+      loadInbox(key);
+    }
+
+    /* ---------- messages (contact form) ---------- */
+
+    let inbox = null;
+    let msgFilter = 'open';
+    const KIND_LABEL = { bug: 'Bug', feature: 'Idea', question: 'Question', other: 'Other' };
+
+    async function rpc(name, payload) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+        body: JSON.stringify(payload)
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((body && (body.message || body.hint)) || `error ${res.status}`);
+      return body;
+    }
+
+    async function loadInbox(key = localStorage.getItem(STORE_KEY)) {
+      if (!key) return;
+      try {
+        const body = await rpc('cs_inbox', { p_key: key });
+        if (body && body.error) {
+          $('msgList').innerHTML = '';
+          $('msgList').append(el('div', 'empty', body.error === 'too many attempts' ? 'Locked for a moment. Try Refresh shortly.' : 'Could not load messages.'));
+          return;
+        }
+        inbox = body;
+        renderInbox();
+      } catch (err) {
+        $('msgList').innerHTML = '';
+        $('msgList').append(el('div', 'empty', /cs_inbox/.test(err.message) ? 'Messages are not set up yet. Run supabase/contact.sql in Supabase.' : 'Could not load messages.'));
+      }
+    }
+
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    function renderInbox() {
+      const list = $('msgList');
+      const all = (inbox && inbox.messages) || [];
+      const open = all.filter((m) => m.status === 'open').length;
+      $('msgBadge').textContent = open > 99 ? '99+' : String(open);
+      $('msgBadge').classList.toggle('hidden', !open);
+      $('msgSub').textContent = all.length
+        ? `${open} open · ${all.length} total · from the landing page contact form`
+        : 'From the contact form on the landing page';
+      const shown = all.filter((m) => msgFilter === 'all' || m.status === msgFilter);
+      list.innerHTML = '';
+      if (!shown.length) {
+        list.append(el('div', 'empty', msgFilter === 'open' ? (all.length ? 'All caught up. No open messages.' : 'No messages yet.') : 'Nothing here.'));
+        return;
+      }
+      for (const m of shown) {
+        const card = el('article', 'msg' + (m.status === 'done' ? ' done' : ''));
+        const top = el('div', 'msg-top');
+        const kind = KIND_LABEL[m.kind] ? m.kind : 'other';
+        top.append(el('span', 'kind ' + kind, KIND_LABEL[kind]));
+        const from = el('span', 'msg-from');
+        if (m.email) {
+          const a = el('a', null, m.name ? `${m.name} <${m.email}>` : m.email);
+          a.href = 'mailto:' + encodeURIComponent(m.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Re: your Claude Switcher message');
+          from.append(a);
+        } else {
+          from.textContent = m.name || 'Anonymous';
+        }
+        top.append(from);
+        const when = new Date(m.created_at);
+        const t = el('time', null, when.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
+        t.dateTime = m.created_at;
+        top.append(t);
+        const meta = [m.app_version && 'v' + m.app_version.replace(/^v/i, ''), m.os].filter(Boolean).join(' · ');
+        if (meta) top.append(el('span', null, meta));
+        card.append(top, el('p', 'msg-body', m.message));
+
+        const actions = el('div', 'msg-actions');
+        const toggle = el('button', 'btn sm', m.status === 'done' ? 'Reopen' : 'Mark done');
+        toggle.type = 'button';
+        toggle.addEventListener('click', () => setMessage(m.id, m.status === 'done' ? 'open' : 'done', toggle));
+        const del = el('button', 'btn sm danger', 'Delete');
+        del.type = 'button';
+        del.addEventListener('click', () => {
+          if (!del.classList.contains('armed')) {
+            del.classList.add('armed');
+            del.textContent = 'Click again to delete';
+            setTimeout(() => { del.classList.remove('armed'); del.textContent = 'Delete'; }, 4000);
+            return;
+          }
+          setMessage(m.id, 'delete', del);
+        });
+        actions.append(toggle, del);
+        card.append(actions);
+        list.append(card);
+      }
+    }
+
+    async function setMessage(id, action, btn) {
+      const key = localStorage.getItem(STORE_KEY);
+      if (!key) return showLogin();
+      btn.disabled = true;
+      try {
+        const body = await rpc('cs_inbox_set', { p_key: key, p_id: id, p_action: action });
+        if (body && body.error) throw new Error(body.error);
+        if (action === 'delete') inbox.messages = inbox.messages.filter((m) => m.id !== id);
+        else inbox.messages = inbox.messages.map((m) => (m.id === id ? { ...m, status: action } : m));
+        renderInbox();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Failed. Try again';
+      }
     }
 
     /* ---------- rendering ---------- */
@@ -753,6 +906,11 @@
       i.type = i.type === 'password' ? 'text' : 'password';
     });
     $('btnRefresh').addEventListener('click', load);
+    document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+      msgFilter = b.dataset.filter;
+      document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (inbox) renderInbox();
+    }));
     $('btnForget').addEventListener('click', () => { localStorage.removeItem(STORE_KEY); data = null; showLogin(); });
     document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
       metric = t.dataset.metric;

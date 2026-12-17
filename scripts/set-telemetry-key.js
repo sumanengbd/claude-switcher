@@ -3,7 +3,8 @@
 
 /**
  * Saves the Supabase anon (public) key for anonymous usage stats into
- * telemetry-config.json (used by the app) and docs/stats/index.html (stats page).
+ * telemetry-config.json (used by the app), docs/stats/index.html (stats page) and
+ * docs/index.html (landing page contact form).
  *
  *   node scripts/set-telemetry-key.js <anon key>
  *
