@@ -1,7 +1,10 @@
 {
-  "version": "1.2.9",
+  "version": "1.3.0",
   "name": "Claude Switcher",
-  "notes": "Claude Switcher v1.2.9",
-  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.2.9/Claude-Switcher-Setup-1.2.9.exe",
-  "publishedAt": "2026-12-12T07:17:44.589Z"
+  "notes": "Claude Switcher v1.3.0",
+  "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.3.0/Claude-Switcher-Setup-1.3.0.exe",
+  "downloads": {
+    "win32-x64": "https://github.com/sumanengbd/claude-switcher/releases/download/v1.3.0/Claude-Switcher-Setup-1.3.0.exe"
+  },
+  "publishedAt": "2026-12-17T15:50:12.857Z"
 }
