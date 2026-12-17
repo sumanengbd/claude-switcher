@@ -289,43 +289,54 @@
     .sw-row small { color: var(--good); }
 
     /* Downloads */
-    .dl-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
-    .dl-feature { position: relative; overflow: hidden; border-radius: 24px; padding: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
-      display: flex; flex-direction: column; }
-    .dl-feature::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(420px 220px at 100% 0%, var(--brand-soft), transparent 70%), radial-gradient(rgba(0,0,0,.05) 1px, transparent 1px) 0 0 / 18px 18px;
-      -webkit-mask-image: linear-gradient(to bottom, #000, transparent 60%); mask-image: linear-gradient(to bottom, #000, transparent 60%); }
-    @media (prefers-color-scheme: dark) { .dl-feature::before { background: radial-gradient(420px 220px at 100% 0%, var(--brand-soft), transparent 70%), radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 18px 18px; } }
+    .dl-layout { display: grid; gap: 20px; }
+    .dl-feature { position: relative; overflow: hidden; isolation: isolate; border-radius: 28px; padding: 40px; color: #f4f1ec;
+      background: #161412; border: 1px solid rgba(255,255,255,.06); box-shadow: 0 40px 90px -30px rgba(40, 20, 10, .55);
+      display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: stretch; }
+    .dl-main { display: flex; flex-direction: column; }
+    .dl-feature::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(520px 320px at 0% 0%, rgba(217,119,87,.34), transparent 70%), radial-gradient(420px 300px at 100% 100%, rgba(231,162,93,.16), transparent 70%),
+        radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px) 0 0 / 20px 20px; }
     .dl-feature > * { position: relative; }
     .dl-top { display: flex; gap: 18px; align-items: center; }
-    .dl-os { width: 68px; height: 68px; border-radius: 18px; display: grid; place-items: center; flex: none; color: #fff;
+    .dl-os { width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center; flex: none; color: #fff;
       background: linear-gradient(135deg, var(--brand), #e7a25d); box-shadow: 0 12px 28px color-mix(in srgb, var(--brand) 35%, transparent); }
     .dl-os svg { width: 32px; height: 32px; }
-    .dl-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent);
+    .dl-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #4ade80; background: rgba(74, 222, 128, .12);
       padding: 3px 10px; border-radius: 99px; margin-bottom: 6px; }
-    .dl-chip.soon { color: var(--brand); background: var(--brand-soft); }
+    .dl-chip.soon { color: #f0a585; background: rgba(217,119,87,.16); }
     .dl-chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-    .dl-feature h3 { margin: 0; font-size: 26px; letter-spacing: -0.02em; line-height: 1.15; }
-    .dl-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 22px; }
-    .fact { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); padding: 6px 11px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
-    .fact b { color: var(--text); font-weight: 600; }
+    .dl-feature h3 { margin: 0; color: #fff; font-size: 30px; letter-spacing: -0.02em; line-height: 1.15; }
+    .dl-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0; }
+    .fact { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: rgba(244,241,236,.72); padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+    .fact b { color: #fff; font-weight: 600; }
     .dl-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .dl-actions .btn.primary { flex: 1 1 260px; }
-    .dl-actions small { color: var(--text-3); font-size: 13px; }
-    .notes { margin-top: 26px; padding-top: 22px; border-top: 1px dashed var(--line); }
-    .notes h4 { margin: 0 0 12px; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-    .notes h4 a { font-size: 13px; font-weight: 600; color: var(--brand); text-decoration: none; white-space: nowrap; }
+    .dl-actions small { color: rgba(244,241,236,.55); font-size: 13px; }
+    .dl-feature .btn.primary { background: #d97757; border-color: #d97757; color: #fff; box-shadow: 0 14px 34px rgba(217,119,87,.4); }
+    .dl-feature .btn.primary:hover { background: #c4633f; border-color: #c4633f; }
+    .dl-trust { margin-top: auto; padding-top: 28px; display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: rgba(244,241,236,.62); }
+    .dl-trust span { display: inline-flex; align-items: center; gap: 7px; }
+    .dl-trust svg { width: 16px; height: 16px; color: #f0a585; }
+    .notes { border-radius: 20px; padding: 24px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(6px); }
+    .notes h4 { margin: 0 0 16px; font-size: 15px; color: #fff; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .notes h4 a { font-size: 13px; font-weight: 600; color: #f0a585; text-decoration: none; white-space: nowrap; }
     .notes h4 a:hover { text-decoration: underline; }
-    .notes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
-    .notes li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: 14px; color: var(--text-2); line-height: 1.45; }
-    .notes li::before { content: ""; width: 18px; height: 18px; margin-top: 1px; border-radius: 6px; background: var(--brand-soft)
+    .notes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .notes li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 14px; color: rgba(244,241,236,.72); line-height: 1.45; }
+    .notes li::before { content: ""; width: 18px; height: 18px; margin-top: 1px; border-radius: 6px; background: rgba(217,119,87,.2)
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d97757' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 12px no-repeat; }
-    .notes li b { color: var(--text); font-weight: 600; }
-    .notes.loading li { color: transparent; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; border-radius: 6px; animation: skel 1.2s linear infinite; }
+    .notes li b { color: #fff; font-weight: 600; }
+    .notes.loading li { color: transparent; background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.12), rgba(255,255,255,.04)); background-size: 200% 100%; border-radius: 6px; animation: skel 1.2s linear infinite; }
     .notes.loading li::before { visibility: hidden; }
     @keyframes skel { to { background-position: -200% 0; } }
 
-    .dl-side { display: grid; gap: 20px; align-content: start; }
+    .dl-side { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .priv { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .priv li { position: relative; padding-left: 26px; font-size: 14px; color: var(--text-2); }
+    .priv li::before { content: ""; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--good) 14%, transparent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322a35a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 11px no-repeat; }
+    .priv b { color: var(--text); font-weight: 600; }
     .side-card { border-radius: 20px; padding: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
     .side-card h4 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
     .plat { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -548,7 +559,8 @@
       .timeline { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
       .tl-track { display: none; }
       .tl-card { margin-top: 14px; }
-      .dl-layout { grid-template-columns: 1fr; }
+      .dl-feature { grid-template-columns: 1fr; padding: 28px; gap: 28px; }
+      .dl-side { grid-template-columns: 1fr; }
       .faq-layout { grid-template-columns: 1fr; gap: 28px; }
       .theater-grid { grid-template-columns: 1fr; gap: 36px; }
       .player { transform: none; }
@@ -813,6 +825,7 @@
         <div class="dl-layout">
           <!-- Filled in by script for the visitor's platform; works without it. -->
           <article class="dl-feature" id="dlFeature">
+            <div class="dl-main">
             <div class="dl-top">
               <div class="dl-os" id="dlFeatIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg></div>
               <div>
@@ -828,6 +841,12 @@
               <a class="btn primary big" id="dlFeatBtn" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Download installer</span></a>
               <small id="dlFeatNote">Opens on GitHub Releases.</small>
             </div>
+            <div class="dl-trust">
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z"/></svg>Open source</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Runs offline</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>Updates in-app</span>
+            </div>
+            </div>
             <div class="notes loading" id="dlNotes">
               <h4><span id="dlNotesTitle">What's new</span><a id="dlNotesLink" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener">Full release notes →</a></h4>
               <ul><li>Loading release notes</li><li>Loading release notes</li><li>Loading</li><li>Loading release notes</li></ul>
@@ -835,6 +854,14 @@
           </article>
 
           <div class="dl-side">
+            <div class="side-card privacy">
+              <h4>Private by design</h4>
+              <ul class="priv">
+                <li><b>Your sign-ins stay on your PC.</b> Nothing is uploaded.</li>
+                <li><b>No account needed.</b> Install and go.</li>
+                <li><b>Anonymous stats only,</b> and you can turn them off.</li>
+              </ul>
+            </div>
             <div class="side-card">
               <h4>Other platforms</h4>
               <div id="dlOthers">
