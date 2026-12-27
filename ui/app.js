@@ -1055,7 +1055,7 @@
       try {
         const info = await window.claudeSwitcher.telemetryInfo();
         const base =
-          'Sends a random install ID, app version, OS and the number of accounts, once a day at most. Never emails, account names, usage or sign-in data.';
+          'Sends a random install ID, app version, system version, language, country, how many accounts you have and which features are on, once a day at most. Your IP address is not stored. Never emails, account names, usage or sign-in data.';
         $('telemetryHelp').textContent = `${base} Your anonymous ID: ${String(info.installId || '').slice(0, 8)}…`;
       } catch (_) {}
     }
@@ -1505,6 +1505,9 @@
   // ---------------- About ----------------
   /** Release notes for About: newest item first, since only 3 show until expanded. Add an entry per release. */
   const WHATS_NEW = {
+    '1.3.2': [
+      'Anonymous stats now include country, language, system version and which features are on. Turn them off in Settings'
+    ],
     '1.3.1': [
       'New look: left menu, full pages and a clearer Accounts page',
       'Schedules and a smarter auto-switch that can spend capacity before it resets',
@@ -1640,9 +1643,19 @@
         if (rel && rel.bullets && rel.bullets.length) notes = rel.bullets;
       } catch (_) {}
     }
+    // A small release has fewer than the 3 lines shown: add the version before it.
+    let mixed = false;
+    if (notes && notes.length < 3 && WHATS_NEW[ver]) {
+      const versions = Object.keys(WHATS_NEW);
+      const before = WHATS_NEW[versions[versions.indexOf(ver) + 1]];
+      if (before) {
+        notes = [...notes, ...before];
+        mixed = true;
+      }
+    }
     const box = $('aboutNew');
     if (notes && notes.length) {
-      $('aboutNewTitle').textContent = `What's new in ${ver}`;
+      $('aboutNewTitle').textContent = mixed ? "What's new recently" : `What's new in ${ver}`;
       $('aboutNewList').innerHTML = '';
       for (const line of notes) {
         const li = document.createElement('li');

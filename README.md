@@ -71,8 +71,9 @@ Profiles live in `~/.claude-switch` on both platforms.
 
 So we know how many people install and use Claude Switcher, the app sends at most one small ping a day with:
 a random install ID (made on your PC), app version, OS, CPU type and **how many** accounts you have.
+From version 1.3.2 it also includes your system version, language, country, installer or portable, and which features are switched on (names only, never their contents).
 It never sends emails, account names, usage or sign-in data. Turn it off in **Settings → Share anonymous usage stats**.
-IP addresses are not stored: to block spam, the server keeps only a salted one-way fingerprint of the sender for up to 2 days.
+Your city is never recorded and IP addresses are not stored: to block spam, the server keeps only a salted one-way fingerprint of the sender for up to 2 days.
 
 Maintainers: the database setup is in `supabase/telemetry.sql`. Put the project's public anon key in with
 `node scripts/set-telemetry-key.js <anon key>`. The phone dashboard is `docs/stats/` (it asks for the private key in the `cs_admin` table).

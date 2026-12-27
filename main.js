@@ -66,7 +66,15 @@ function maybeReportUsage(profiles, { force = false } = {}) {
       version: app.getVersion() || APP_VERSION,
       enabled: settings.telemetryEnabled !== false,
       isPackaged: app.isPackaged,
-      accounts: (profiles || []).length
+      accounts: (profiles || []).length,
+      info: telemetry.buildInfo({
+        settings,
+        profiles,
+        systemVersion: process.getSystemVersion(),
+        locale: app.getLocale(),
+        region: app.getLocaleCountryCode(),
+        portable: !!process.env.PORTABLE_EXECUTABLE_FILE
+      })
     })
     .catch(() => {});
 }

@@ -315,7 +315,7 @@
         <section class="settings-card" data-section="updates">
           <h2>Updates and privacy</h2>
           <label class="set-row"><span class="set-text"><span class="set-name">Download updates in the background</span><span class="set-help">You choose when to restart. Updates come from GitHub Releases.</span></span><input type="checkbox" class="switch" role="switch" id="setAutoDownload" /></label>
-          <label class="set-row"><span class="set-text"><span class="set-name">Share anonymous usage stats</span><span class="set-help" id="telemetryHelp">Sends a random install ID, app version, OS and the number of accounts, once a day at most. Never emails, account names, usage or sign-in data.</span></span><input type="checkbox" class="switch" role="switch" id="setTelemetry" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Share anonymous usage stats</span><span class="set-help" id="telemetryHelp">Sends a random install ID, app version, system version, language, country, how many accounts you have and which features are on, once a day at most. Your IP address is not stored. Never emails, account names, usage or sign-in data.</span></span><input type="checkbox" class="switch" role="switch" id="setTelemetry" /></label>
           <div class="set-row"><span class="set-help" id="settingsAbout"></span></div>
         </section>
 
@@ -347,7 +347,7 @@
       </ol>
       <label class="field-label" for="wizardName">Name for your current account</label>
       <input id="wizardName" class="field-control" value="Personal" />
-      <p class="help privacy-note">Claude Switcher sends anonymous usage stats (a random install ID, app version, OS and how many accounts you have) so we know how many people use it. No emails, account names or usage data. Turn it off any time in Settings.</p>
+      <p class="help privacy-note">Claude Switcher sends anonymous usage stats (a random install ID, app and system version, language, country, how many accounts you have and which features are on) so we know what to improve. No emails, account names or usage data, and your IP address is not stored. Turn it off any time in Settings.</p>
       <div class="modal-footer">
         <button class="btn btn-ghost" id="btnWizardSkip" type="button">Skip for now</button>
         <button class="btn btn-primary" id="btnWizardAdopt" type="button">Adopt current login</button>
