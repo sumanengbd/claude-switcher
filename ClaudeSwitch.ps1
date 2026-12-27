@@ -252,7 +252,7 @@ function Update-ProfileMetaFromDesktop {
     $uuid = Get-AccountUuidFromDesktop $desktop
     $meta = Read-ProfileMeta $ProfileName
     if (-not $meta) {
-        $meta = [ordered]@{
+        $meta = [pscustomobject]@{
             name      = $ProfileName
             createdAt = (Get-Date).ToString('o')
         }
@@ -476,7 +476,8 @@ function Initialize-Adoption {
         DataDir  = $dataDir
         Profile  = $safeName
         Adopted  = $true
-        Account  = $meta.accountUuid
+        # Not signed in yet = no accountUuid property (StrictMode would throw).
+        Account  = if ($meta.PSObject.Properties.Name -contains 'accountUuid') { $meta.accountUuid } else { $null }
     }
 }
 
@@ -654,6 +655,13 @@ function Remove-ClaudeAccount {
         throw "Cannot remove the active profile '$ProfileName'. Switch to another account first."
     }
     if (-not (Test-Path (Get-ProfileDir $ProfileName))) {
+        if ($cfg.profiles -contains $ProfileName) {
+            # Folder already gone: just drop it from the list.
+            $cfg.profiles = @($cfg.profiles | Where-Object { $_ -ne $ProfileName })
+            Save-Config $cfg
+            Write-Log "Removed '$ProfileName' from the list (its folder was already gone)."
+            return
+        }
         throw "Profile '$ProfileName' not found."
     }
     if (-not $Force) {
@@ -753,7 +761,7 @@ function Set-ProfileMetaFields {
     }
     $meta = Read-ProfileMeta $ProfileName
     if (-not $meta) {
-        $meta = [ordered]@{ name = $ProfileName; createdAt = (Get-Date).ToString('o') }
+        $meta = [pscustomobject]@{ name = $ProfileName; createdAt = (Get-Date).ToString('o') }
     }
     if ($PSBoundParameters.ContainsKey('Color') -and $Color) {
         $meta | Add-Member -NotePropertyName color -NotePropertyValue $Color -Force
@@ -1326,7 +1334,7 @@ try {
         'adopt' {
             $n = if ($Name) { $Name } else { 'account1' }
             $result = Initialize-Adoption -ProfileName $n -ForceAdopt:$Force
-            if ($Color) { Set-ProfileMetaFields -ProfileName $n -Color $Color | Out-Null }
+            if ($Color -and $result.Profile) { Set-ProfileMetaFields -ProfileName $result.Profile -Color $Color | Out-Null }
             Write-JsonResult $result
         }
         'add' {

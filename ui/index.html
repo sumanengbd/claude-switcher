@@ -11,6 +11,7 @@
   <div class="app-shell">
     <header class="titlebar">
       <div class="titlebar-left">
+        <button class="side-toggle" id="btnSidebar" title="Collapse sidebar" type="button" aria-label="Collapse sidebar" aria-controls="sidebar"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg></span></button>
         <img class="app-logo" src="favicon.png" alt="" width="18" height="18" />
         <span class="app-name">Claude Switcher</span>
       </div>
@@ -21,60 +22,316 @@
       </div>
     </header>
 
-    <main class="page">
-      <div class="page-header">
+    <div class="app-body">
+      <aside class="sidebar" id="sidebar">
+        <button class="nav-item nav-new" id="btnNew" type="button" title="New account" aria-label="New account"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="nav-label">New account</span></button>
+        <nav class="nav-group" aria-label="Main">
+          <button class="nav-item active" id="navAccounts" type="button" title="Accounts" aria-label="Accounts" aria-current="page"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6A6.5 6.5 0 0 1 21.5 20"/></svg></span><span class="nav-label">Accounts</span><span class="nav-badge" id="navAccountCount"></span></button>
+          <button class="nav-item" id="btnSessions" type="button" title="Sessions" aria-label="Sessions"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12v9H9l-4 3.5V14H4z"/><path d="M19 9h1.5v8.5H19V21l-3.5-3.5H12"/></svg></span><span class="nav-label">Sessions</span></button>
+          <button class="nav-item" id="btnCliFolder" type="button" title="Code in folder: project rules choose the account" aria-label="Code in folder…"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2.5h10V19H3z"/><path d="m8.5 12 2.2 1.8-2.2 1.8"/></svg></span><span class="nav-label">Code in folder…</span></button>
+        </nav>
+        <div class="nav-heading">Tools</div>
+        <nav class="nav-group" aria-label="Tools">
+          <button class="nav-item" id="btnWeeklyReport" type="button" title="Weekly report" aria-label="Weekly report"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M5 12h3.5v8M5 12v8M10.2 20V5h3.6v15M15.5 20V9H19v11"/></svg></span><span class="nav-label">Weekly report</span></button>
+          <button class="nav-item" id="btnBackup" type="button" title="Backups" aria-label="Backups"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><span class="nav-label">Backups</span><span class="nav-badge" id="navBackup"></span></button>
+          <button class="nav-item" id="btnHealth" type="button" title="Health check" aria-label="Health check"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></svg></span><span class="nav-label">Health check</span><span class="nav-badge" id="navHealth">—</span></button>
+        </nav>
+        <div class="nav-spacer"></div>
+        <nav class="nav-group" aria-label="App">
+          <button class="nav-item" id="btnSettings" type="button" title="Settings" aria-label="Settings"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z"/></svg></span><span class="nav-label">Settings</span></button>
+          <button class="nav-item" id="btnAbout" type="button" title="About Claude Switcher" aria-label="About"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.7v.1"/></svg></span><span class="nav-label">About</span><span class="nav-badge" id="versionLabel"></span></button>
+        </nav>
+      </aside>
+
+      <div class="app-main">
+    <main class="page" id="accountsPage">
+      <div class="update-banner hidden" id="updateBanner" role="status">
+        <span class="update-banner-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg></span>
+        <span class="update-banner-text" id="updateBannerText">A new version is ready.</span>
+        <button class="btn-link" id="btnUpdateNotes" type="button">What's new</button>
+        <span class="update-banner-spacer"></span>
+        <button class="btn btn-ghost btn-sm" id="btnUpdateLater" type="button">Later</button>
+        <button class="btn btn-primary btn-sm" id="btnUpdateInstall" type="button">Restart to update</button>
+      </div>
+      <div class="page-header accounts-header">
         <div>
           <h1>Your Claude instances</h1>
           <p class="subtitle">Each instance has its own profile, session, color, and usage.</p>
         </div>
         <div class="header-actions">
-          <button class="icon-btn" id="btnSettings" title="Settings" type="button">⚙</button>
+          <label class="account-search">
+            <span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+            <input id="instanceSearch" type="search" placeholder="Search or switch" aria-label="Search accounts. Press Enter to switch to the highlighted one." autocomplete="off" spellcheck="false" />
+            <kbd id="searchHint" data-mac="⌘K">Ctrl+K</kbd>
+          </label>
           <button class="icon-btn theme-toggle" id="themeToggle" title="Toggle theme" type="button">
             <span id="themeIcon">☀</span>
           </button>
         </div>
       </div>
-
-      <div class="list-tools">
-        <input id="instanceSearch" class="field-control search-input" type="search" placeholder="Search name, label, notes, tags…" />
-        <button class="btn btn-ghost" id="btnQuickSwitch" type="button" title="Quick switch (Ctrl+Alt+K)" data-mac-title="Quick switch (⌘⌥K)">Quick switch</button>
-        <div class="health-chip" id="healthChip" title="Profile health"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span><span class="health-chip-text" id="healthChipText">Health · —</span></div>
-      </div>
       <div class="tag-filter hidden" id="tagFilter" aria-label="Filter by tag"></div>
-
+      <div id="activeAccount"></div>
+      <div class="suggest-bar hidden" id="suggestBar" role="status">
+        <span class="suggest-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.2 1.1 2.2h5c0-1 .4-1.700 1.100-2.200A6 6 0 0 0 12 3Z"/></svg></span>
+        <span class="suggest-text"><strong id="suggestTitle"></strong> <span id="suggestText"></span></span>
+        <button class="btn btn-primary" id="btnSuggest" type="button"></button>
+      </div>
+      <div class="list-heading">
+        <h2 id="listHeading">Other accounts</h2>
+        <span class="capacity-meta" id="capacityMeta" title="Average room left before the tighter limit (5h or 7d) across signed-in accounts"></span>
+      </div>
       <section class="card instance-card">
-        <div class="table-head">
-          <span>Name</span>
-          <span>Usage</span>
-          <span>Status</span>
-        </div>
         <div id="instanceList" class="instance-list">
-          <div class="empty-state" id="emptyState">
-            No instances yet. Create one with <strong>+ New instance</strong>
-            or finish the first-run wizard.
-          </div>
+          <div class="empty-state" id="emptyState"></div>
         </div>
       </section>
+      <div class="reminders" id="reminders"></div>
 
-      <div class="toolbar">
-        <div class="toolbar-actions">
-          <button class="btn btn-ghost" id="btnBackup" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h5A1.5 1.5 0 0 1 16 6.5V8"/><path d="M4 12h16"/></svg></span>Backups</button>
-          <button class="btn btn-ghost" id="btnWeeklyReport" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Weekly report</button>
-          <button class="btn btn-ghost" id="btnHealth" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg></span>Health check</button>
-          <button class="btn btn-ghost" id="btnCliFolder" type="button" title="Pick a folder; project rules choose the account"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3V7Z"/><path d="m8 13 2 1.5L8 16"/></svg></span>Code in folder…</button>
-          <button class="btn btn-ghost" id="btnSessions" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Session Manager</button>
-          <button class="btn btn-primary" id="btnNew" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>New instance</button>
+    </main>
+
+    <!-- Sidebar pages: one is shown at a time (showPage in app.js) -->
+    <section class="page page-view hidden" id="sessionsModal" aria-label="Sessions">
+      <div class="page-header view-header">
+        <div>
+          <h1 tabindex="-1">Sessions</h1>
+          <p class="subtitle">Continue any Claude Code conversation, in any account.</p>
+        </div>
+        <label class="resume-in">Resume in <select id="sessionResumeTarget" class="field-control"></select></label>
+      </div>
+      <label class="account-search view-search wide">
+        <span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+        <input id="sessionSearch" type="search" placeholder="Search titles, folders and messages" aria-label="Search conversations" autocomplete="off" spellcheck="false" />
+        <span class="search-note" id="sessionSearchNote" role="status"></span>
+      </label>
+      <div class="pills" id="sessionPills" role="group" aria-label="Filter by account"></div>
+      <div id="sessionsBody"></div>
+      <div class="copy-bar hidden" id="copyBar">
+        <strong id="copyCount"></strong>
+        <button class="btn-link" type="button" id="selectAllSessions">Select all</button>
+        <span class="copy-space"></span>
+        <label class="copy-to">Copy to <select id="transferAccount" class="field-control"></select></label>
+        <button class="btn btn-primary" type="button" id="btnTransferSessions">Copy</button>
+        <button class="btn btn-ghost" type="button" id="btnClearSessions">Cancel</button>
+      </div>
+    </section>
+    <section class="page page-view hidden" id="weeklyModal" aria-label="Weekly report">
+      <div class="page-header view-header">
+        <div>
+          <h1 tabindex="-1">Weekly report</h1>
+          <p class="subtitle" id="weeklyRange"></p>
+        </div>
+        <div class="weekly-actions">
+          <button class="sq-btn" type="button" id="btnWeekPrev" title="Earlier week" aria-label="Earlier week"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.500 6-6 6 6 6"/></svg></button>
+          <button class="btn btn-ghost" type="button" id="btnWeekNow">This week</button>
+          <button class="sq-btn" type="button" id="btnWeekNext" title="Later week" aria-label="Later week"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9.500 6 6 6-6 6"/></svg></button>
+          <span class="weekly-gap"></span>
+          <button class="btn btn-ghost" type="button" id="btnWeeklyCsv">Export CSV</button>
+          <button class="btn btn-ghost" type="button" id="btnWeeklyPdf">Save PDF</button>
         </div>
       </div>
-    </main>
+      <div class="insight hidden" id="weeklyInsight">
+        <span class="suggest-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.600 10.800c.7.5 1.100 1.200 1.100 2.200h5c0-1 .4-1.700 1.100-2.200A6 6 0 0 0 12 3Z"/></svg></span>
+        <div><strong id="weeklyInsightTitle"></strong><div id="weeklyInsightText"></div></div>
+      </div>
+      <div id="weeklyContent">
+        <div class="kpis" id="weeklyKpis"></div>
+        <div class="list-heading"><h2>Your accounts</h2></div>
+        <div class="week-cards" id="weeklyChart"></div>
+        <details class="weekly-details weekly-guide" open>
+          <summary>What the numbers mean</summary>
+          <dl>
+            <div><dt>Weekly limit</dt><dd>How much Claude you can use in 7 days. The report shows the highest point it reached.</dd></div>
+            <div><dt>5h limit</dt><dd>How much you can use in a 5-hour window. At 100% you wait for it to reset. Each bar is that day’s highest point.</dd></div>
+            <div><dt>Unused value</dt><dd>The part of the plan price that went unused, based on the weekly limit.</dd></div>
+          </dl>
+          <p>Usage is recorded only while Claude Switcher is running.</p>
+        </details>
+        <details class="weekly-details" id="weeklyDetails">
+          <summary>All numbers</summary>
+          <div class="weekly-table-wrap">
+            <table class="weekly-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Peak 5h</th>
+                  <th>Peak 7d</th>
+                  <th>Avg 5h</th>
+                  <th>Days</th>
+                  <th title="Monthly plan cost spread over a week">Plan / week</th>
+                  <th title="Plan cost × the part of the 7-day limit you did not use">Unused value</th>
+                  <th title="Average 5h peak compared with the week before">vs week before</th>
+                </tr>
+              </thead>
+              <tbody id="weeklyBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+      <div class="view-empty hidden" id="weeklyEmpty"></div>
+    </section>
+    <section class="page page-view hidden" id="backupsModal" aria-label="Backups">
+      <div class="page-header view-header">
+        <div>
+          <h1 tabindex="-1">Backups</h1>
+          <p class="subtitle">Copies of your accounts and their sign-ins.</p>
+        </div>
+        <div class="backups-actions">
+          <button class="btn btn-ghost" type="button" id="btnOpenBackupsFolder">Open folder</button>
+          <button class="btn btn-ghost" type="button" id="btnImportZip">Import…</button>
+          <button class="btn btn-primary" type="button" id="btnBackupNow">Back up now</button>
+        </div>
+      </div>
+      <section class="card backup-status" id="backupStatus">
+        <span class="backup-shield" id="backupShield" aria-hidden="true"></span>
+        <div class="backup-status-text"><strong id="backupStatusTitle"></strong><div id="backupStatusText"></div></div>
+        <label class="backup-auto">Automatic backup
+          <select id="backupAuto" class="field-control"><option value="off">Off</option><option value="daily">Every day</option><option value="weekly">Every week</option></select>
+        </label>
+      </section>
+      <div class="focus-note hidden" id="backupsFocus"><span id="backupsFocusText"></span><button class="btn-link" type="button" id="btnBackupsAll">Show all backups</button></div>
+      <div class="pills" id="backupsFilters" role="group" aria-label="Filter backups">
+        <button type="button" class="pill backups-filter active" data-filter="all">All</button>
+        <button type="button" class="pill backups-filter" data-filter="full">All accounts</button>
+        <button type="button" class="pill backups-filter" data-filter="profile">Single account</button>
+      </div>
+      <div id="backupsList"></div>
+      <p class="view-note">Quit Claude before you restore. A safety backup of what’s being replaced is made first.</p>
+      <section class="card move-row">
+        <span class="reminder-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="10" rx="1.500"/><path d="M3 19h18"/></svg></span>
+        <div class="reminder-text"><strong>Moving to a new computer?</strong><div class="set-help">Put every account, setting and rule in one password-protected file.</div></div>
+        <button class="btn btn-ghost" type="button" id="btnMoveExport">Export…</button>
+        <button class="btn btn-ghost" type="button" id="btnMoveImport">Import…</button>
+      </section>
+    </section>
+    <section class="page page-view hidden" id="healthModal" aria-label="Health check">
+      <div class="page-header">
+        <div>
+          <h1 tabindex="-1">Health check</h1>
+          <p class="subtitle">Problems that can be repaired have a Fix button. Nothing changes until you click it.</p>
+        </div>
+      </div>
+      <div id="healthBody" class="health-body"></div>
+    </section>
+    <section class="page page-view hidden" id="settingsModal" aria-label="Settings">
+      <div class="page-header view-header">
+        <div>
+          <h1 tabindex="-1">Settings</h1>
+          <p class="subtitle"><span>Changes are saved automatically.</span> <span class="settings-saved" id="settingsSaved" role="status"></span></p>
+        </div>
+        <label class="account-search view-search">
+          <span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+          <input id="settingsFind" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off" spellcheck="false" />
+        </label>
+      </div>
+      <div class="settings-layout">
+        <nav class="settings-nav" id="settingsNav" aria-label="Settings sections">
+          <button type="button" data-goto="general">General</button>
+          <button type="button" data-goto="alerts">Alerts</button>
+          <button type="button" data-goto="auto">Auto-switch</button>
+          <button type="button" data-goto="schedule">Schedule</button>
+          <button type="button" data-goto="backups">Backups</button>
+          <button type="button" data-goto="code">Claude Code</button>
+          <button type="button" data-goto="cli">Terminal command</button>
+          <button type="button" data-goto="updates">Updates and privacy</button>
+        </nav>
+        <div class="settings-body">
+        <section class="settings-card" data-section="general">
+          <h2>General</h2>
+          <label class="set-row"><span class="set-text"><span class="set-name" data-mac="Open at login">Start with Windows</span></span><input type="checkbox" class="switch" role="switch" id="setStartWindows" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name" data-mac="Start hidden in the menu bar">Start minimized to tray</span></span><input type="checkbox" class="switch" role="switch" id="setStartMinimized" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Keyboard shortcuts</span><span class="set-help" data-mac="⌘⌥1…9 switches, ⌘⌥0 picks the account with the most room, ⌘⌥K opens quick switch.">Ctrl+Alt+1…9 switches, Ctrl+Alt+0 picks the account with the most room, Ctrl+Alt+K opens quick switch.</span></span><input type="checkbox" class="switch" role="switch" id="setHotkeys" /></label>
+          <label class="set-row win-only"><span class="set-text"><span class="set-name">Show 5h usage on the tray icon</span><span class="set-help">Pin Claude Switcher in the taskbar overflow (^) so it stays visible.</span></span><input type="checkbox" class="switch" role="switch" id="setTrayBadge" /></label>
+          <label class="set-row mac-only"><span class="set-text"><span class="set-name">Show 5h usage next to the menu bar icon</span></span><input type="checkbox" class="switch" role="switch" id="setMenuBarPercent" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Currency symbol</span><span class="set-help">Used for plan costs in the weekly report.</span></span><input id="setCurrency" class="field-control set-short" type="text" maxlength="4" value="$" /></label>
+        </section>
+
+        <section class="settings-card" data-section="alerts">
+          <h2>Alerts</h2>
+          <label class="set-row"><span class="set-text"><span class="set-name">Warn me when usage is high</span></span><input type="checkbox" class="switch" role="switch" id="setUsageAlert" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Warn at</span><span class="set-help">Share of the 5h limit used.</span></span><span class="set-num"><input id="setAlertThreshold" class="field-control" type="number" min="50" max="100" value="85" /><span>%</span></span></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Warn me before the 5h limit is reached</span><span class="set-help">Based on how fast you are using it now.</span></span><input type="checkbox" class="switch" role="switch" id="setForecastAlert" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">How early to warn</span></span><span class="set-num"><input id="setForecastMinutes" class="field-control" type="number" min="5" max="180" value="30" /><span>min</span></span></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Tell me when a limited account is available again</span></span><input type="checkbox" class="switch" role="switch" id="setBackInAlert" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Tell me when a sign-in expires</span></span><input type="checkbox" class="switch" role="switch" id="setExpiryAlert" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Remind me before a plan renews</span><span class="set-help">0 turns it off. Set each renewal day under ⋯ → Account settings.</span></span><span class="set-num"><input id="setRenewalDays" class="field-control" type="number" min="0" max="14" value="2" /><span>days</span></span></label>
+        </section>
+
+        <section class="settings-card" data-section="auto">
+          <h2>Auto-switch</h2>
+          <label class="set-row"><span class="set-text"><span class="set-name">Switch accounts automatically</span><span class="set-help">When the account you’re using is nearly full.</span></span><input type="checkbox" class="switch" role="switch" id="setAutoSwitch" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Switch when the 5h limit reaches</span></span><span class="set-num"><input id="setThreshold" class="field-control" type="number" min="50" max="100" value="90" /><span>%</span></span></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Switch when the 7d limit reaches</span></span><span class="set-num"><input id="setSevenThreshold" class="field-control" type="number" min="50" max="100" value="95" /><span>%</span></span></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Which account to use next</span><span class="set-help">Spare accounts are used last. Locked accounts and accounts marked “never auto-switch” are skipped.</span></span><select id="setAutoStrategy" class="field-control set-select"><option value="most-room">Most room left</option><option value="resets-soonest">Resets soonest</option></select></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Only while Claude is closed</span><span class="set-help">So your work is never interrupted.</span></span><input type="checkbox" class="switch" role="switch" id="setAutoOnlyStopped" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Tell me when it switches</span></span><input type="checkbox" class="switch" role="switch" id="setAutoNotify" /></label>
+          <div class="set-hint hidden" id="autoHint"></div>
+        </section>
+
+        <section class="settings-card" data-section="schedule">
+          <h2>Schedule</h2>
+          <label class="set-row"><span class="set-text"><span class="set-name">Switch accounts on a schedule</span></span><input type="checkbox" class="switch" role="switch" id="setScheduleEnabled" /></label>
+          <div class="set-row stack"><span class="set-text"><span class="set-name">Schedule</span><span class="set-help" id="scheduleHelp">One rule per line: <code>days time =&gt; account</code>. The first matching rule wins.</span></span>
+            <textarea id="setScheduleText" class="field-control field-textarea" rows="4" spellcheck="false" aria-label="Schedule rules" placeholder="Mon-Fri 09:00-18:00 => Work&#10;weekends => Personal"></textarea>
+            <div class="set-save"><span class="settings-dirty">Not saved yet</span><button class="btn btn-primary btn-sm" type="button" id="btnScheduleSave">Save</button></div>
+            <details class="set-more"><summary>How rules work</summary><p>Days: <code>Mon-Fri</code>, <code>Sat,Sun</code>, <code>weekdays</code>, <code>weekends</code> or <code>*</code>. The time is optional; <code>22:00-06:00</code> runs overnight. It switches only when a rule starts, so your own switches stay put until the next rule.</p></details>
+          </div>
+        </section>
+
+        <section class="settings-card" data-section="backups">
+          <h2>Backups</h2>
+          <label class="set-row"><span class="set-text"><span class="set-name">Automatic backup</span></span><select id="setBackupSchedule" class="field-control set-select"><option value="off">Off</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Full backups to keep</span><span class="set-help">Older ones are deleted.</span></span><span class="set-num"><input id="setBackupKeep" class="field-control" type="number" min="1" max="30" value="5" /><span></span></span></label>
+          <div class="set-row stack"><span class="set-text"><span class="set-name">Also copy backups to a cloud folder</span><span class="set-help" data-mac="Any synced folder, such as iCloud Drive or Google Drive.">Any synced folder, such as OneDrive or Google Drive.</span></span>
+            <div class="path-row">
+              <input id="setBackupCloudDir" class="field-control" type="text" aria-label="Cloud backup folder" placeholder="e.g. OneDrive\Claude Switcher Backups" data-mac-placeholder="e.g. ~/Library/CloudStorage/GoogleDrive-…/Claude Switcher Backups" />
+              <button class="btn btn-ghost" type="button" id="btnPickCloudDir">Browse…</button>
+            </div>
+          </div>
+          <div class="set-row stack"><span class="set-text"><span class="set-name">Password for cloud copies</span><span class="set-help">Backups contain sign-ins. With a password, the cloud copy is encrypted; the copy on this computer is not. You need the password to restore, so keep it safe.</span></span>
+            <input id="setCloudPassword" class="field-control" type="password" autocomplete="new-password" aria-label="Password for cloud copies" placeholder="At least 6 characters, or empty for no password" />
+            <div class="set-save"><span class="settings-dirty">Not saved yet</span><button class="btn btn-primary btn-sm" type="button" id="btnPasswordSave">Save</button></div>
+          </div>
+        </section>
+
+        <section class="settings-card" data-section="code">
+          <h2>Claude Code</h2>
+          <div class="set-row stack"><span class="set-text"><span class="set-name">Use the same setup in every account</span><span class="set-help" id="codeShareHelp">Copied from your ~/.claude folder each time Claude Code opens. Sign-ins are never copied.</span></span></div>
+          <label class="set-row"><span class="set-text"><span class="set-name">CLAUDE.md</span></span><input type="checkbox" class="switch" role="switch" id="setShareClaudeMd" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">settings.json</span></span><input type="checkbox" class="switch" role="switch" id="setShareSettings" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">MCP servers</span></span><input type="checkbox" class="switch" role="switch" id="setShareMcp" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Agents, commands and skills</span></span><input type="checkbox" class="switch" role="switch" id="setShareExtras" /></label>
+          <div class="set-row stack"><span class="set-text"><span class="set-name">Which account to use for each folder</span><span class="set-help">Used by Code in folder. One rule per line: <code>folder =&gt; account</code>.</span></span>
+            <textarea id="setProjectRules" class="field-control field-textarea" rows="4" spellcheck="false" aria-label="Folder rules" placeholder="C:\clients\* => Work&#10;~\personal => Personal" data-mac-placeholder="~/clients/* => Work&#10;~/personal => Personal"></textarea>
+            <div class="set-save"><span class="settings-dirty">Not saved yet</span><button class="btn btn-primary btn-sm" type="button" id="btnRulesSave">Save</button></div>
+            <details class="set-more"><summary>How rules work</summary><p>A folder also covers everything inside it, <code>*</code> is a wildcard, and the most specific rule wins. Use <code>git:github.com/acme/* =&gt; Client</code> to match a project’s git remote; these win over folder rules. Folders with no rule use the active account.</p></details>
+          </div>
+        </section>
+
+        <section class="settings-card" data-section="cli">
+          <h2>Terminal command</h2>
+          <div class="set-row"><span class="set-text"><span class="set-name">cswitch</span><span class="set-help" id="cliStatusText">Use <code>cswitch</code> in a terminal: <code>cswitch status</code>, <code>cswitch use Work</code>, <code>cswitch code .</code></span></span><button class="btn btn-ghost" type="button" id="btnCliInstall">Install</button></div>
+        </section>
+
+        <section class="settings-card" data-section="updates">
+          <h2>Updates and privacy</h2>
+          <label class="set-row"><span class="set-text"><span class="set-name">Download updates in the background</span><span class="set-help">You choose when to restart. Updates come from GitHub Releases.</span></span><input type="checkbox" class="switch" role="switch" id="setAutoDownload" /></label>
+          <label class="set-row"><span class="set-text"><span class="set-name">Share anonymous usage stats</span><span class="set-help" id="telemetryHelp">Sends a random install ID, app version, OS and the number of accounts, once a day at most. Never emails, account names, usage or sign-in data.</span></span><input type="checkbox" class="switch" role="switch" id="setTelemetry" /></label>
+          <div class="set-row"><span class="set-help" id="settingsAbout"></span></div>
+        </section>
+
+          <p class="view-empty hidden" id="settingsNone">No settings match.</p>
+        </div>
+      </div>
+    </section>
 
     <footer class="app-footer">
       <span class="backup-meta" id="backupMeta"></span>
       <div class="footer-right">
         <button class="btn-link" id="btnCheckUpdate" type="button"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14.2-5"/><path d="M18 4v4h-4"/><path d="M20 12a8 8 0 0 1-14.2 5"/><path d="M6 20v-4h4"/></svg></span>Check update</button>
-        <span class="version" id="versionLabel"></span>
       </div>
     </footer>
+      </div>
+    </div>
   </div>
 
   <!-- First-run wizard -->
@@ -84,7 +341,7 @@
         <h2>Welcome to Claude Switcher</h2>
       </div>
       <ol class="wizard-steps">
-        <li><strong>Adopt</strong> your current Claude login as the first instance.</li>
+        <li><strong>Adopt</strong> your current Claude login as the first account.</li>
         <li><strong>Add</strong> another account with a fresh sign-in when you need it.</li>
         <li>Use <strong>▶</strong> or <span data-mac="menu bar">tray</span> / hotkeys (<code data-mac="⌘⌥1..9">Ctrl+Alt+1..9</code>) to switch.</li>
       </ol>
@@ -102,13 +359,13 @@
   <div class="modal-backdrop hidden" id="createModal">
     <div class="modal" role="dialog">
       <div class="modal-header">
-        <h2 id="createTitle">Create a new instance</h2>
+        <h2 id="createTitle">Add a new account</h2>
         <button class="icon-btn modal-close" data-close="createModal" type="button">✕</button>
       </div>
       <label class="field-label">Source</label>
       <select id="createSource" class="field-control">
         <option value="import">Clone current Claude login</option>
-        <option value="fresh">Fresh sign-in (empty profile)</option>
+        <option value="fresh">Fresh sign-in (empty account)</option>
         <option value="zip">From backup / share pack (.zip)</option>
       </select>
       <p class="help" id="createHelp"></p>
@@ -118,7 +375,7 @@
           <input id="createZipPath" class="field-control" type="text" readonly placeholder="Choose a .zip from this PC or another laptop…" />
           <button class="btn btn-ghost" type="button" id="btnPickCreateZip">Browse…</button>
         </div>
-        <p class="help">Works with Claude Switcher profile backups and Export share pack zips from another PC.</p>
+        <p class="help">Works with Claude Switcher account backups and Export share pack zips from another PC.</p>
       </div>
       <label class="field-label" for="createName">Name</label>
       <input id="createName" class="field-control" type="text" placeholder="Work, Personal…" />
@@ -166,100 +423,69 @@
     </div>
   </div>
 
-  <!-- Settings modal -->
-  <div class="modal-backdrop hidden" id="settingsModal">
-    <div class="modal" role="dialog">
-      <div class="modal-header">
-        <h2>Settings</h2>
-        <button class="icon-btn modal-close" data-close="settingsModal" type="button">✕</button>
+  <!-- About modal -->
+  <div class="modal-backdrop hidden" id="aboutModal">
+    <div class="modal about-modal" role="dialog" aria-labelledby="aboutTitle">
+      <div class="about-hero">
+        <button class="icon-btn modal-close" data-close="aboutModal" type="button" title="Close">✕</button>
+        <img class="about-logo" src="about-icon.png" alt="" width="56" height="56" />
+        <h2 class="about-name" id="aboutTitle">Claude Switcher</h2>
+        <div class="about-ver-row">
+          <span class="about-pill" id="aboutVersion">v—</span>
+          <button class="about-pill" id="aboutUpdate" type="button" disabled><span class="dot"></span><span id="aboutUpdateText">Checking…</span></button>
+        </div>
+        <p class="about-tagline">Every Claude account, one click away — no sign-out.</p>
       </div>
-      <label class="check-row"><input type="checkbox" id="setStartWindows" /><span data-mac="Open at login">Start with Windows</span></label>
-      <label class="check-row"><input type="checkbox" id="setStartMinimized" /><span data-mac="Start hidden in the menu bar">Start minimized to tray</span></label>
-      <label class="check-row"><input type="checkbox" id="setHotkeys" /><span data-mac="Enable hotkeys (⌘⌥1…9 switch · ⌘⌥0 most room left · ⌘⌥K quick switch)">Enable hotkeys (Ctrl+Alt+1…9 switch · Ctrl+Alt+0 most room left · Ctrl+Alt+K quick switch)</span></label>
-      <label class="check-row"><input type="checkbox" id="setUsageAlert" checked /><span data-mac="Usage alerts (notifications)">Usage alerts (tray toast)</span></label>
-      <label class="check-row"><input type="checkbox" id="setBackInAlert" checked /><span>Notify when a limited account is available again</span></label>
-      <label class="check-row"><input type="checkbox" id="setForecastAlert" checked /><span>Warn before the active account hits its 5h limit (at the current pace)</span></label>
-      <label class="field-label" for="setForecastMinutes">Warn this many minutes ahead</label>
-      <input id="setForecastMinutes" class="field-control" type="number" min="5" max="180" value="30" />
-      <label class="check-row"><input type="checkbox" id="setExpiryAlert" checked /><span>Notify when an account's sign-in expires</span></label>
-      <label class="check-row win-only"><input type="checkbox" id="setTrayBadge" checked /><span>Show 5h % on tray icon (taskbar ^ notification area)</span></label>
-      <p class="help win-only">Pin Claude Switcher in the overflow so the badge stays visible next to the ^ arrow.</p>
-      <label class="field-label" for="setAlertThreshold">Usage alert threshold (%)</label>
-      <input id="setAlertThreshold" class="field-control" type="number" min="50" max="100" value="85" />
-      <label class="check-row"><input type="checkbox" id="setAutoSwitch" /><span>Auto-switch when usage exceeds threshold</span></label>
-      <label class="field-label" for="setThreshold">Auto-switch threshold (%)</label>
-      <input id="setThreshold" class="field-control" type="number" min="50" max="100" value="90" />
-      <label class="field-label" for="setSevenThreshold">Also switch when the 7-day limit passes (%)</label>
-      <input id="setSevenThreshold" class="field-control" type="number" min="50" max="100" value="95" />
-      <p class="help">Auto-switch picks the signed-in account with the most room left. Spare accounts are used last; accounts marked “never auto-switch” are skipped (⋯ → Account settings).</p>
-      <label class="check-row"><input type="checkbox" id="setAutoOnlyStopped" checked /><span>Only auto-switch when Claude is stopped (safer)</span></label>
-      <label class="check-row"><input type="checkbox" id="setAutoNotify" checked /><span>Notify on auto-switch / suggestion</span></label>
-      <label class="field-label" for="setBackupSchedule">Scheduled backup</label>
-      <select id="setBackupSchedule" class="field-control">
-        <option value="off">Off</option>
-        <option value="daily">Daily</option>
-        <option value="weekly">Weekly</option>
-      </select>
-      <label class="field-label" for="setBackupKeep">Keep last N backups</label>
-      <input id="setBackupKeep" class="field-control" type="number" min="1" max="30" value="5" />
-      <label class="field-label" for="setBackupCloudDir">Cloud backup folder (optional)</label>
-      <div class="path-row">
-        <input id="setBackupCloudDir" class="field-control" type="text" placeholder="e.g. OneDrive\Claude Switcher Backups" data-mac-placeholder="e.g. ~/Library/CloudStorage/GoogleDrive-…/Claude Switcher Backups" />
-        <button class="btn btn-ghost" type="button" id="btnPickCloudDir">Browse…</button>
+      <div class="about-body">
+        <div class="about-info">
+          <div class="about-k">Platform</div><div class="about-v" id="aboutPlatform">—</div><div class="about-a"></div>
+          <div class="about-k">Accounts</div><div class="about-v" id="aboutAccounts">—</div><div class="about-a"></div>
+          <div class="about-k">Data folder</div><div class="about-v"><code id="aboutDataDir" title="">—</code></div><div class="about-a"><button class="btn btn-ghost about-mini" id="aboutOpenData" type="button">Open</button></div>
+          <div class="about-k">Last backup</div><div class="about-v" id="aboutBackup">—</div><div class="about-a"></div>
+          <div class="about-k">Engine</div><div class="about-v" id="aboutEngine">—</div><div class="about-a"><button class="btn btn-ghost about-mini" id="aboutCopy" type="button">Copy info</button></div>
+        </div>
+        <div class="about-links">
+          <a class="about-link" href="https://sumanengbd.github.io/claude-switcher/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Website</a>
+          <a class="about-link" href="https://github.com/sumanengbd/claude-switcher" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6A4.7 4.7 0 0 0 18.4 6a4.4 4.4 0 0 0-.1-3.2s-1-.3-3.3 1.3a11.4 11.4 0 0 0-6 0C6.7 2.5 5.7 2.8 5.7 2.8A4.4 4.4 0 0 0 5.6 6a4.7 4.7 0 0 0-1.3 3.2c0 4.7 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21"/></svg>GitHub</a>
+          <a class="about-link" href="https://youtu.be/xgNLRF_CWqw" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Watch demo</a>
+          <a class="about-link" href="https://sumanengbd.github.io/claude-switcher/#contact" target="_blank" rel="noopener" id="aboutFeedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>Send feedback</a>
+        </div>
+        <div class="about-new hidden" id="aboutNew">
+          <button class="about-new-toggle" id="aboutNewToggle" type="button" aria-expanded="false" aria-controls="aboutNewList">
+            <span id="aboutNewTitle">What's new</span><span class="about-new-more" id="aboutNewMore"></span>
+          </button>
+          <ul id="aboutNewList"></ul>
+        </div>
       </div>
-      <p class="help">New backups (and share packs) are copied here. Point at <span data-mac="iCloud Drive, Google Drive, Dropbox">OneDrive, Google Drive</span>, or any synced folder.</p>
-      <label class="field-label" for="setProjectRules">Project → account rules (Claude Code in folder)</label>
-      <textarea id="setProjectRules" class="field-control field-textarea" rows="4" spellcheck="false" placeholder="C:\clients\* => Work&#10;~\personal => Personal" data-mac-placeholder="~/clients/* => Work&#10;~/personal => Personal"></textarea>
-      <p class="help">One rule per line: <code>folder =&gt; account</code>. A folder also covers everything inside it; <code>*</code> is a wildcard; the most specific rule wins. Folders with no rule use the active account.</p>
-      <label class="field-label" for="setCurrency">Currency symbol (plan cost in the weekly report)</label>
-      <input id="setCurrency" class="field-control" type="text" maxlength="4" value="$" />
-      <label class="check-row"><input type="checkbox" id="setTelemetry" checked /><span>Share anonymous usage stats</span></label>
-      <p class="help" id="telemetryHelp">Sends a random install ID, app version, OS and the number of accounts — once a day at most. Never emails, account names, usage or sign-in data.</p>
-      <p class="help">Updates come from <strong>GitHub Releases</strong> automatically (Check update in the footer). Windows gets the Setup .exe; macOS gets a .dmg for Apple Silicon and Intel.</p>
-      <div class="help" id="settingsAbout"></div>
-      <div class="modal-footer">
-        <button class="btn btn-ghost" data-close="settingsModal" type="button">Close</button>
-        <button class="btn btn-primary" id="btnSettingsSave" type="button">Save</button>
+      <div class="about-foot">
+        <span>Made by <a class="about-author" href="https://github.com/sumanengbd" target="_blank" rel="noopener" title="github.com/sumanengbd">Suman Ali</a></span>
+        <span>Unofficial — not affiliated with Anthropic</span>
       </div>
     </div>
   </div>
 
-  <!-- Sessions modal -->
-  <div class="modal-backdrop hidden" id="sessionsModal">
-    <div class="modal modal-wide" role="dialog">
+  <!-- Feedback -->
+  <div class="modal-backdrop hidden" id="feedbackModal">
+    <div class="modal" role="dialog" aria-labelledby="feedbackTitle">
       <div class="modal-header">
-        <h2>Session Manager</h2>
-        <button class="icon-btn modal-close" data-close="sessionsModal" type="button">✕</button>
+        <h2 id="feedbackTitle">Send feedback</h2>
+        <button class="icon-btn modal-close" data-close="feedbackModal" type="button">✕</button>
       </div>
-      <div class="notice">
-        <span class="notice-icon">⚠</span>
-        <span>Claude Code transcripts under ~/.claude/projects are already shared. Transfer marks selected sessions for the target account and copies matching files into its inbox.</span>
+      <p class="help">Bugs, ideas or questions go straight to the developer.</p>
+      <div class="kind-row" role="radiogroup" aria-label="Type">
+        <label><input type="radio" name="fbKind" value="bug" checked /><span>Bug</span></label>
+        <label><input type="radio" name="fbKind" value="feature" /><span>Idea</span></label>
+        <label><input type="radio" name="fbKind" value="question" /><span>Question</span></label>
+        <label><input type="radio" name="fbKind" value="other" /><span>Other</span></label>
       </div>
-      <div class="sessions-controls">
-        <div class="transfer-row">
-          <label>Transfer selected sessions to <span class="req">*</span></label>
-          <select id="transferAccount" class="field-control"></select>
-        </div>
-        <input id="sessionSearch" class="field-control" type="search" placeholder="Search titles or paths…" />
-        <div class="sessions-actions">
-          <button class="btn btn-ghost" type="button" id="btnHideCompacted">🙈 Hide compacted</button>
-          <button class="btn btn-primary" type="button" id="btnTransferSessions">Transfer selected</button>
-        </div>
-      </div>
-      <div class="sessions-table-wrap">
-        <table class="sessions-table">
-          <thead>
-            <tr>
-              <th class="col-check"><input type="checkbox" id="selectAllSessions" /></th>
-              <th>Session</th>
-              <th>Source</th>
-              <th>Account</th>
-              <th>Instance</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody id="sessionsBody"></tbody>
-        </table>
+      <label class="field-label" for="fbMessage">What happened?</label>
+      <textarea id="fbMessage" class="field-control field-textarea" rows="5" maxlength="3500" placeholder="What did you do, what did you expect, and what happened instead?"></textarea>
+      <label class="field-label" for="fbEmail">Email (optional, for a reply)</label>
+      <input id="fbEmail" class="field-control" type="email" maxlength="120" autocomplete="email" />
+      <label class="check-row"><input type="checkbox" id="fbInfo" checked /><span>Include app info (version, platform, number of accounts — no names or sign-ins)</span></label>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="feedbackModal" type="button">Cancel</button>
+        <button class="btn btn-primary" id="btnFeedbackSend" type="button">Send</button>
       </div>
     </div>
   </div>
@@ -276,38 +502,11 @@
     <button type="button" data-act="label"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l4 5-4 5H4V7Z"/><circle cx="8.5" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></span>Edit label…</button>
     <button type="button" data-act="notes"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4h10v16H7z"/><path d="M10 8h4M10 12h4M10 16h2"/></svg></span>Edit notes / tags…</button>
     <div class="menu-sep" role="separator"></div>
-    <button type="button" data-act="export"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M5 17v2h14v-2"/></svg></span>Backup this profile…</button>
+    <button type="button" data-act="export"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M5 17v2h14v-2"/></svg></span>Back up this account…</button>
     <button type="button" data-act="share-pack"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6"/></svg></span>Export share pack…</button>
-    <button type="button" data-act="restore-profile"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="m8 15 4-4 4 4"/><path d="M5 7h14"/></svg></span>Restore this profile…</button>
+    <button type="button" data-act="restore-profile"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="m8 15 4-4 4 4"/><path d="M5 7h14"/></svg></span>Restore this account…</button>
     <div class="menu-sep" role="separator"></div>
     <button type="button" data-act="remove" class="danger"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14"/><path d="M10 11v6M14 11v6"/><path d="M8 7l1-3h6l1 3"/><path d="M6 7v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7"/></svg></span>Remove</button>
-  </div>
-
-  <!-- Backups modal -->
-  <div class="modal-backdrop hidden" id="backupsModal">
-    <div class="modal modal-wide" role="dialog">
-      <div class="modal-header">
-        <h2><span class="modal-title-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4z"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h5A1.5 1.5 0 0 1 16 6.5V8"/><path d="M4 12h16"/></svg></span>Backups</h2>
-        <button class="icon-btn modal-close" data-close="backupsModal" type="button">✕</button>
-      </div>
-      <p class="help">Lean zips (login/meta). Restore overwrites matching profiles. Claude must be stopped first. A safety backup is created automatically before restore.</p>
-      <div class="backups-toolbar">
-        <div class="backups-filters">
-          <button type="button" class="btn btn-ghost backups-filter active" data-filter="all">All</button>
-          <button type="button" class="btn btn-ghost backups-filter" data-filter="full">Full</button>
-          <button type="button" class="btn btn-ghost backups-filter" data-filter="profile">Profiles</button>
-        </div>
-        <div class="backups-actions">
-          <button class="btn btn-ghost" type="button" id="btnBackupNow"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M5 17v2h14v-2"/></svg></span>Create backup</button>
-          <button class="btn btn-ghost" type="button" id="btnImportZip"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="m8 15 4-4 4 4"/><path d="M5 7h14"/></svg></span>Import zip…</button>
-          <button class="btn btn-ghost" type="button" id="btnOpenBackupsFolder"><span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3V7Z"/></svg></span>Open folder</button>
-        </div>
-      </div>
-      <div id="backupsList" class="backups-list"></div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" data-close="backupsModal" type="button">Close</button>
-      </div>
-    </div>
   </div>
 
   <!-- Per-account settings -->
@@ -323,6 +522,12 @@
       <label class="field-label" for="acctPlanCost">Plan cost per month (optional)</label>
       <input id="acctPlanCost" class="field-control" type="number" min="0" step="0.01" placeholder="e.g. 100" />
       <p class="help">Used in the weekly report to show what each plan costs and how much of it you use.</p>
+      <label class="field-label" for="acctRenewalDay">Plan renews on day of the month (optional)</label>
+      <input id="acctRenewalDay" class="field-control" type="number" min="1" max="31" step="1" placeholder="e.g. 14" />
+      <p class="help">You get a reminder before it renews (Settings → reminder days).</p>
+      <div class="field-label">Security</div>
+      <label class="check-row"><input type="checkbox" id="acctLocked" /><span id="acctLockedLabel">Lock this account — ask for <span data-mac="Touch ID">Windows Hello</span> before switching to it, opening Claude Code or exporting it</span></label>
+      <p class="help" id="acctLockHelp">Locked accounts are never switched to automatically.</p>
       <div class="field-label">Claude Code defaults</div>
       <label class="field-label" for="acctCliCwd">Start folder</label>
       <div class="path-row">
@@ -334,6 +539,7 @@
       <label class="field-label" for="acctCliEnv">Environment variables (optional)</label>
       <textarea id="acctCliEnv" class="field-control field-textarea" rows="3" spellcheck="false" placeholder="KEY=value (one per line)"></textarea>
       <p class="help">Applied when you open Claude Code for this account. “Code in folder…” overrides the start folder.</p>
+      <label class="check-row"><input type="checkbox" id="acctCodeShare" checked /><span>Use the shared Claude Code setup (Settings → Claude Code setup)</span></label>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="accountModal" type="button">Cancel</button>
         <button class="btn btn-primary" id="btnAccountSave" type="button">Save</button>
@@ -352,53 +558,6 @@
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="previewModal" type="button">Cancel</button>
         <button class="btn btn-primary" id="btnPreviewRestore" type="button">Restore</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Health modal (read-only) -->
-  <div class="modal-backdrop hidden" id="healthModal">
-    <div class="modal modal-sm" role="dialog">
-      <div class="modal-header">
-        <h2>Health check</h2>
-        <button class="icon-btn modal-close" data-close="healthModal" type="button">✕</button>
-      </div>
-      <p class="help">Read-only diagnostics. No automatic fixes are applied.</p>
-      <div id="healthBody" class="health-body"></div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" data-close="healthModal" type="button">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Weekly usage report -->
-  <div class="modal-backdrop hidden" id="weeklyModal">
-    <div class="modal modal-wide" role="dialog">
-      <div class="modal-header">
-        <h2>Weekly usage</h2>
-        <button class="icon-btn modal-close" data-close="weeklyModal" type="button">✕</button>
-      </div>
-      <p class="help" id="weeklyRange">Peak 5h / 7d % sampled while Claude Switcher is running (Mon–Sun).</p>
-      <div class="weekly-calendar" id="weeklyCalendar"></div>
-      <div class="weekly-table-wrap">
-        <table class="weekly-table">
-          <thead>
-            <tr>
-              <th>Account</th>
-              <th>Peak 5h</th>
-              <th>Peak 7d</th>
-              <th>Avg 5h</th>
-              <th>Days</th>
-              <th title="Monthly plan cost spread over a week">Plan / week</th>
-              <th title="Plan cost × the part of the 7-day limit you did not use">Unused value</th>
-            </tr>
-          </thead>
-          <tbody id="weeklyBody"></tbody>
-        </table>
-      </div>
-      <p class="help" id="weeklyCostNote"></p>
-      <div class="modal-footer">
-        <button class="btn btn-primary" data-close="weeklyModal" type="button">Close</button>
       </div>
     </div>
   </div>

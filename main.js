@@ -12,7 +12,8 @@ const {
   shell,
   dialog,
   Notification,
-  globalShortcut
+  globalShortcut,
+  systemPreferences
 } = require('electron');
 
 // Packaged Electron apps can launch with a stripped PATH; ensure System32 + PowerShell are findable.
@@ -38,10 +39,18 @@ const {
 process.env.CLAUDE_SWITCH_NO_OPEN = '1';
 process.env.CLAUDE_SWITCH_PORT = process.env.CLAUDE_SWITCH_PORT || '47821';
 
-const { startServer, PORT, APP_VERSION, readSettings, updateSettings } = require('./server');
-const { checkForUpdate, downloadFile } = require('./lib/updater');
+const { startServer, PORT, APP_VERSION, readSettings, updateSettings, setAuthHook } = require('./server');
+const { checkForUpdate, downloadFile, fetchReleaseNotes } = require('./lib/updater');
 const { renderTrayBadgePng } = require('./lib/tray-badge');
-const { pickBestAccount, formatDuration } = require('./lib/insights');
+const {
+  pickBestAccount,
+  formatDuration,
+  parseSchedule,
+  activeScheduleRule,
+  scheduleRunStart
+} = require('./lib/insights');
+const { usageGaugeBitmap } = require('./lib/tray-gauge');
+const { verifyUser, canVerifyUser } = require('./lib/verify-user');
 const telemetry = require('./lib/telemetry');
 
 let lastTelemetryAttempt = 0;
@@ -183,7 +192,28 @@ async function refreshTrayMenu() {
   maybeBackInAlerts(profiles);
   maybeExpiryAlerts(profiles);
   maybeForecastAlert(profiles);
+  maybeRenewalReminders(profiles);
   if (lastStatus) maybeReportUsage(profiles);
+}
+
+/** Remind once before each plan renewal (Account settings → renews on day N). */
+function maybeRenewalReminders(profiles) {
+  const settings = readSettings();
+  const ahead = Number(settings.renewalReminderDays);
+  if (!(ahead > 0)) return;
+  const sent = settings.renewalNotified && typeof settings.renewalNotified === 'object' ? { ...settings.renewalNotified } : {};
+  let changed = false;
+  for (const p of profiles || []) {
+    const r = p.Renewal;
+    if (!r || r.daysLeft > ahead) continue;
+    if (sent[p.Name] === r.at) continue;
+    sent[p.Name] = r.at;
+    changed = true;
+    const when = r.daysLeft === 0 ? 'today' : r.daysLeft === 1 ? 'tomorrow' : `in ${r.daysLeft} days`;
+    const cost = typeof p.PlanCost === 'number' ? ` (${settings.currencySymbol || '$'}${p.PlanCost.toFixed(2)})` : '';
+    notify(APP_NAME, `${displayName(p)}'s plan renews ${when}${cost}. Cancel or change it before then if you don't need it.`);
+  }
+  if (changed) updateSettings({ renewalNotified: sent });
 }
 
 /** Rebuilds the menu from the last status (cheap; keeps countdowns current). */
@@ -196,9 +226,10 @@ function buildTrayMenu() {
     const expired = p.Health === 'expired' || p.Health === 'needs-login';
     const pin = p.Pinned ? '★ ' : '';
     return {
-      label: `${p.Active ? '✓ ' : ''}${pin}${displayName(p)}${usageLabel ? ` · ${usageLabel}` : ''}${
+      label: `${p.Active ? '✓ ' : ''}${pin}${p.Locked ? '🔒 ' : ''}${displayName(p)}${usageLabel ? ` · ${usageLabel}` : ''}${
         expired ? ' · sign-in needed' : ''
       }`,
+      icon: gaugeIcon(p.Usage),
       accelerator: idx >= 0 && idx < 9 ? `CommandOrControl+Alt+${idx + 1}` : undefined,
       click: () => switchTo(p)
     };
@@ -207,12 +238,23 @@ function buildTrayMenu() {
   const spares = profiles.filter((p) => p.Spare).map(toItem);
   const best = pickBestAccount(profiles, { fiveLimit: 100, sevenLimit: 100 });
 
+  const cap = lastStatus && lastStatus.Capacity;
+  const capLabel =
+    cap && typeof cap.room === 'number'
+      ? `Room left: ${cap.room}% across ${cap.measured} account${cap.measured === 1 ? '' : 's'}${
+          cap.nextFree ? ` · ${cap.nextFree.name} frees up in ${untilLabel(cap.nextFree.at) || 'a moment'}` : ''
+        }`
+      : null;
+
   const template = [
+    ...(pendingUpdate
+      ? [{ label: `Restart to update to v${pendingUpdate.version}`, click: () => installPendingUpdate() }, { type: 'separator' }]
+      : []),
     { label: `Open ${APP_NAME}`, click: () => showMainWindow() },
     { label: 'Quick switch…', accelerator: QUICK_ACCEL, click: () => showQuickSwitcher() },
     { type: 'separator' },
     ...(regular.length
-      ? [{ label: 'Accounts', enabled: false }, ...regular, { type: 'separator' }]
+      ? [{ label: 'Accounts', enabled: false }, ...regular, ...(capLabel ? [{ label: capLabel, enabled: false }] : []), { type: 'separator' }]
       : []),
     ...(spares.length ? [{ label: 'Spare accounts', enabled: false }, ...spares, { type: 'separator' }] : []),
     {
@@ -249,6 +291,7 @@ function buildTrayMenu() {
   tray.setContextMenu(Menu.buildFromTemplate(template));
 
   const active = profiles.find((p) => p.Active);
+  updateMenuBarTitle(active);
   if (active && active.Usage) {
     const summary = usageSummary(active.Usage);
     tray.setToolTip(`${APP_NAME}\n${displayName(active)}${summary ? ` · ${summary}` : ''}`);
@@ -257,6 +300,32 @@ function buildTrayMenu() {
   }
 
   updateTrayBadge(active);
+}
+
+const gaugeCache = new Map();
+/** Small usage gauge shown next to each account in the tray menu. */
+function gaugeIcon(usage) {
+  const five = usage && typeof usage.fiveHour === 'number' ? Math.round(usage.fiveHour) : null;
+  const seven = usage && typeof usage.sevenDay === 'number' ? Math.round(usage.sevenDay) : null;
+  const key = `${five}:${seven}`;
+  if (gaugeCache.has(key)) return gaugeCache.get(key);
+  let img;
+  try {
+    const { buffer, width, height, scaleFactor } = usageGaugeBitmap(five, seven);
+    img = nativeImage.createFromBitmap(buffer, { width, height, scaleFactor });
+  } catch (_) {
+    img = undefined;
+  }
+  gaugeCache.set(key, img);
+  return img;
+}
+
+/** macOS: active account's 5h % as text beside the menu bar icon. */
+function updateMenuBarTitle(active) {
+  if (!tray || !IS_MAC) return;
+  const settings = readSettings();
+  const five = active && active.Usage && typeof active.Usage.fiveHour === 'number' ? Math.round(active.Usage.fiveHour) : null;
+  tray.setTitle(settings.menuBarPercent !== false && five !== null ? ` ${five}%` : '');
 }
 
 function updateTrayBadge(active) {
@@ -436,7 +505,13 @@ function buildAppMenu() {
     {
       label: APP_NAME,
       submenu: [
-        { role: 'about' },
+        {
+          label: `About ${APP_NAME}`,
+          click: () => {
+            showMainWindow();
+            if (mainWindow) mainWindow.webContents.executeJavaScript("document.getElementById('btnAbout')?.click()").catch(() => {});
+          }
+        },
         {
           label: 'Check for Updates…',
           click: () => {
@@ -553,75 +628,282 @@ async function launchCliInFolder(preferredName = '') {
   }
 }
 
-function startAutoSwitchMonitor() {
-  if (autoSwitchTimer) clearInterval(autoSwitchTimer);
-  autoSwitchTimer = setInterval(async () => {
-    const settings = readSettings();
-    if (!settings.autoSwitchEnabled) return;
-    try {
-      const status = await api('/api/status?force=1');
-      lastStatus = status;
-      const profiles = status.Profiles || [];
-      maybeUsageAlerts(profiles);
-      maybeBackInAlerts(profiles);
-      maybeExpiryAlerts(profiles);
-      maybeForecastAlert(profiles);
-      buildTrayMenu();
+// Remembered on disk so restarting the app does not re-apply a rule that already ran.
+let lastScheduleKey = readSettings().lastScheduleKey || null;
 
-      const fiveLimit = Number(settings.autoSwitchThreshold || 90);
-      const sevenLimit = Number(settings.autoSwitchSevenDayThreshold || 95);
-      const active = profiles.find((p) => p.Active);
-      if (!active || !active.Usage) return;
-      const five = typeof active.Usage.fiveHour === 'number' ? active.Usage.fiveHour : null;
-      const seven = typeof active.Usage.sevenDay === 'number' ? active.Usage.sevenDay : null;
-      const overFive = five !== null && five >= fiveLimit;
-      const overSeven = seven !== null && seven >= sevenLimit;
-      if (!overFive && !overSeven) return;
+function setScheduleKey(key) {
+  if (key === lastScheduleKey) return;
+  lastScheduleKey = key;
+  updateSettings({ lastScheduleKey: key });
+}
+let scheduleNoticeKey = null;
 
-      // Most room left; spares last; skips "never auto-switch" accounts.
-      const next = pickBestAccount(profiles, {
-        excludeName: active.Name,
-        fiveLimit,
-        sevenLimit,
-        forAutoSwitch: true
-      });
-      if (!next) return;
-      const hitText = overSeven
-        ? `hit ${Math.round(seven)}% of its 7-day limit`
-        : `hit ${Math.round(five)}%`;
+function findByName(profiles, name) {
+  const q = String(name || '').trim().toLowerCase();
+  return (
+    (profiles || []).find((p) => p.Name.toLowerCase() === q || String(p.DisplayName || '').toLowerCase() === q) || null
+  );
+}
 
-      // Safe mode: never force-switch while Claude Desktop is running (mid-session risk).
-      const claudeRunning = !!status.ClaudeRunning || active.Status === 'Running';
-      if (settings.autoSwitchOnlyWhenStopped !== false && claudeRunning) {
-        if (settings.autoSwitchNotify) {
-          const key = `suggest:${active.Name}:${next.Name}`;
-          if (usageAlertState.get(key) !== 'sent') {
-            usageAlertState.set(key, 'sent');
-            notify(
-              APP_NAME,
-              `${displayName(active)} ${hitText}. Suggested next: ${displayName(next)} — ${usageSummary(next.Usage) || 'usage unknown'} (Claude is running — not auto-switched).`
-            );
-          }
-        }
-        return;
-      }
+/**
+ * Schedules switch only when a rule starts (not every minute), so a manual or
+ * auto switch in between is never undone until the next rule begins.
+ */
+async function applySchedule(status, settings) {
+  if (!settings.scheduleEnabled) {
+    setScheduleKey(null);
+    return false;
+  }
+  const { rules } = parseSchedule(settings.scheduleText);
+  const now = new Date();
+  const rule = activeScheduleRule(rules, now);
+  const key = rule ? `${rule.line}|${scheduleRunStart(rule, now).toDateString()}` : 'none';
+  if (key === lastScheduleKey) return false;
+  if (!rule) {
+    setScheduleKey(key);
+    return false;
+  }
+  const profiles = status.Profiles || [];
+  const target = findByName(profiles, rule.profile);
+  const notifyOnce = (msg) => {
+    if (scheduleNoticeKey === key) return;
+    scheduleNoticeKey = key;
+    if (settings.autoSwitchNotify !== false) notify(APP_NAME, msg);
+  };
+  if (!target) {
+    setScheduleKey(key);
+    notifyOnce(`Schedule: no account named “${rule.profile}”. Check Settings → Schedule.`);
+    return false;
+  }
+  if (target.Active) {
+    setScheduleKey(key);
+    return false;
+  }
+  if (target.Locked) {
+    setScheduleKey(key);
+    notifyOnce(`Schedule: “${displayName(target)}” is locked, so it is not switched to automatically.`);
+    return false;
+  }
+  const running = !!status.ClaudeRunning;
+  if (settings.autoSwitchOnlyWhenStopped !== false && running) {
+    // Keep trying each minute until Claude is closed or the rule ends.
+    notifyOnce(`Schedule: switching to ${displayName(target)} as soon as you quit Claude Desktop.`);
+    return false;
+  }
+  setScheduleKey(key);
+  try {
+    await api('/api/switch', { method: 'POST', body: JSON.stringify({ name: target.Name, auto: true }) });
+    if (settings.autoSwitchNotify !== false) notify(APP_NAME, `Schedule: switched to ${displayName(target)}.`);
+    if (mainWindow) mainWindow.webContents.send('status:refresh');
+    return true;
+  } catch (err) {
+    notify(APP_NAME, `Schedule: could not switch to ${displayName(target)} — ${err.message}`);
+    return false;
+  }
+}
 
-      await api('/api/switch', {
-        method: 'POST',
-        body: JSON.stringify({ name: next.Name })
-      });
-      if (settings.autoSwitchNotify) {
+async function autoSwitchTick() {
+  const settings = readSettings();
+  if (!settings.autoSwitchEnabled && !settings.scheduleEnabled) return;
+  const status = await api(settings.autoSwitchEnabled ? '/api/status?force=1' : '/api/status');
+  lastStatus = status;
+  const profiles = status.Profiles || [];
+  maybeUsageAlerts(profiles);
+  maybeBackInAlerts(profiles);
+  maybeExpiryAlerts(profiles);
+  maybeForecastAlert(profiles);
+  buildTrayMenu();
+
+  if (await applySchedule(status, settings)) {
+    refreshTrayMenu();
+    return;
+  }
+  if (!settings.autoSwitchEnabled) return;
+
+  const fiveLimit = Number(settings.autoSwitchThreshold || 90);
+  const sevenLimit = Number(settings.autoSwitchSevenDayThreshold || 95);
+  const active = profiles.find((p) => p.Active);
+  if (!active || !active.Usage) return;
+  const five = typeof active.Usage.fiveHour === 'number' ? active.Usage.fiveHour : null;
+  const seven = typeof active.Usage.sevenDay === 'number' ? active.Usage.sevenDay : null;
+  const overFive = five !== null && five >= fiveLimit;
+  const overSeven = seven !== null && seven >= sevenLimit;
+  if (!overFive && !overSeven) return;
+
+  // Spares last; skips "never auto-switch" and locked accounts.
+  const next = pickBestAccount(profiles, {
+    excludeName: active.Name,
+    fiveLimit,
+    sevenLimit,
+    forAutoSwitch: true,
+    strategy: settings.autoSwitchStrategy || 'most-room'
+  });
+  if (!next) return;
+  const hitText = overSeven ? `hit ${Math.round(seven)}% of its 7-day limit` : `hit ${Math.round(five)}%`;
+
+  // Safe mode: never force-switch while Claude Desktop is running (mid-session risk).
+  const claudeRunning = !!status.ClaudeRunning || active.Status === 'Running';
+  if (settings.autoSwitchOnlyWhenStopped !== false && claudeRunning) {
+    if (settings.autoSwitchNotify) {
+      const key = `suggest:${active.Name}:${next.Name}`;
+      if (usageAlertState.get(key) !== 'sent') {
+        usageAlertState.set(key, 'sent');
         notify(
           APP_NAME,
-          `${displayName(active)} ${hitText}. Switched to ${displayName(next)} — ${usageSummary(next.Usage) || 'usage unknown'}.`
+          `${displayName(active)} ${hitText}. Suggested next: ${displayName(next)} — ${usageSummary(next.Usage) || 'usage unknown'} (Claude is running — not auto-switched).`
         );
       }
-      if (mainWindow) mainWindow.webContents.send('status:refresh');
-      refreshTrayMenu();
-    } catch (_) {
-      // ignore monitor errors
     }
-  }, 90_000);
+    return;
+  }
+
+  await api('/api/switch', { method: 'POST', body: JSON.stringify({ name: next.Name, auto: true }) });
+  if (settings.autoSwitchNotify) {
+    notify(
+      APP_NAME,
+      `${displayName(active)} ${hitText}. Switched to ${displayName(next)} — ${usageSummary(next.Usage) || 'usage unknown'}.`
+    );
+  }
+  if (mainWindow) mainWindow.webContents.send('status:refresh');
+  refreshTrayMenu();
+}
+
+function startAutoSwitchMonitor() {
+  if (autoSwitchTimer) clearInterval(autoSwitchTimer);
+  // Every minute: schedules need minute precision; usage is cached for 90s server-side.
+  autoSwitchTimer = setInterval(() => {
+    autoSwitchTick().catch(() => {});
+  }, 60_000);
+  setTimeout(() => autoSwitchTick().catch(() => {}), 8_000);
+}
+
+// ---------------------------------------------------------------------------
+// Updates: check in the background, download quietly, offer "Restart to update".
+// ---------------------------------------------------------------------------
+let pendingUpdate = null; // { version, path, notes }
+let updateDownloading = false;
+
+function updateDest(check) {
+  const url = check.downloadUrl;
+  const urlName = decodeURIComponent(path.basename(new URL(url).pathname)) || '';
+  const fallbackName = IS_MAC
+    ? `Claude-Switcher-${check.remoteVersion}-mac.dmg`
+    : `Claude-Switcher-Setup-${check.remoteVersion}.exe`;
+  const safeName = /^[\w.\- ]+$/.test(urlName) ? urlName : fallbackName;
+  return path.join(IS_MAC ? app.getPath('downloads') : app.getPath('temp'), safeName);
+}
+
+async function downloadUpdate(check, { onProgress = null } = {}) {
+  const dest = updateDest(check);
+  const partial = `${dest}.part`;
+  try {
+    if (fs.existsSync(partial)) fs.unlinkSync(partial);
+  } catch (_) {}
+  await downloadFile(check.downloadUrl, partial, onProgress || (() => {}));
+  try {
+    if (fs.existsSync(dest)) fs.unlinkSync(dest);
+  } catch (_) {}
+  fs.renameSync(partial, dest);
+  return dest;
+}
+
+async function backgroundUpdateCheck() {
+  const settings = readSettings();
+  if (settings.autoDownloadUpdates === false || updateDownloading || pendingUpdate) return;
+  let check;
+  try {
+    check = await checkForUpdate(app.getVersion() || APP_VERSION, __dirname);
+  } catch (_) {
+    return;
+  }
+  if (!check || !check.ok || !check.updateAvailable) return;
+  updateDownloading = true;
+  try {
+    const dest = await downloadUpdate(check);
+    const notes = await fetchReleaseNotes(check.remoteVersion, { rootDir: __dirname }).catch(() => null);
+    pendingUpdate = { version: check.remoteVersion, path: dest, notes: notes ? notes.bullets : [] };
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update:ready', pendingUpdate);
+    buildTrayMenu();
+    notify(APP_NAME, `Version ${check.remoteVersion} is ready. Restart Claude Switcher to update.`);
+  } catch (_) {
+    // Try again at the next check.
+  } finally {
+    updateDownloading = false;
+  }
+}
+
+async function installPendingUpdate() {
+  if (!pendingUpdate || !fs.existsSync(pendingUpdate.path)) {
+    pendingUpdate = null;
+    throw new Error('The downloaded update is gone. Use Check update to download it again.');
+  }
+  const openErr = await shell.openPath(pendingUpdate.path);
+  if (openErr) throw new Error(openErr);
+  if (IS_MAC) {
+    notify(APP_NAME, 'Drag Claude Switcher into Applications (Replace), then open it again.');
+  }
+  // Quit so the installer can replace the app's files.
+  setTimeout(() => {
+    isQuitting = true;
+    app.quit();
+  }, 1200);
+  return { ok: true };
+}
+
+function startUpdateChecker() {
+  setTimeout(() => backgroundUpdateCheck(), 45_000);
+  setInterval(() => backgroundUpdateCheck(), 6 * 60 * 60 * 1000);
+}
+
+// ---------------------------------------------------------------------------
+// Command-line tool: put a `cswitch` launcher on the PATH.
+// ---------------------------------------------------------------------------
+function cliTargets() {
+  const script = path.join(__dirname, 'cli', 'cswitch.js');
+  const exe = process.execPath;
+  if (process.platform === 'win32') {
+    const dir = path.join(process.env.LOCALAPPDATA || app.getPath('home'), 'Microsoft', 'WindowsApps');
+    return {
+      dir,
+      file: path.join(dir, 'cswitch.cmd'),
+      // setlocal keeps ELECTRON_RUN_AS_NODE from leaking into the user's terminal session.
+      body: `@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${exe}" "${script}" %*\r\nexit /b %ERRORLEVEL%\r\n`
+    };
+  }
+  const dir = path.join(app.getPath('home'), '.local', 'bin');
+  const q = (v) => `'${String(v).replace(/'/g, `'\\''`)}'`;
+  return {
+    dir,
+    file: path.join(dir, 'cswitch'),
+    body: `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec ${q(exe)} ${q(script)} "$@"\n`
+  };
+}
+
+function cliStatus() {
+  const t = cliTargets();
+  const installed = fs.existsSync(t.file);
+  const onPath = String(process.env.PATH || '')
+    .split(path.delimiter)
+    .some((p) => path.resolve(p || '.').toLowerCase() === path.resolve(t.dir).toLowerCase());
+  return { installed, file: t.file, dir: t.dir, onPath };
+}
+
+function installCli() {
+  const t = cliTargets();
+  fs.mkdirSync(t.dir, { recursive: true });
+  fs.writeFileSync(t.file, t.body, { encoding: 'utf8', mode: 0o755 });
+  try {
+    fs.chmodSync(t.file, 0o755);
+  } catch (_) {}
+  return cliStatus();
+}
+
+function uninstallCli() {
+  const t = cliTargets();
+  try {
+    fs.unlinkSync(t.file);
+  } catch (_) {}
+  return cliStatus();
 }
 
 function startBackupScheduler() {
@@ -634,7 +916,7 @@ function startBackupScheduler() {
     const dueMs = schedule === 'weekly' ? 7 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
     if (last && Date.now() - last < dueMs) return;
     try {
-      const res = await api('/api/backup', { method: 'POST', body: '{}' });
+      const res = await api('/api/backup', { method: 'POST', body: JSON.stringify({ auto: true }) });
       notify(APP_NAME, `Scheduled backup saved (${res.sizeMB || '?'} MB)`);
     } catch (err) {
       notify(APP_NAME, `Scheduled backup failed: ${err.message || err}`);
@@ -646,8 +928,8 @@ function createWindow() {
   const settings = readSettings();
   const isMac = process.platform === 'darwin';
   mainWindow = new BrowserWindow({
-    width: 920,
-    height: 760,
+    width: 1040,
+    height: 780,
     minWidth: 780,
     minHeight: 640,
     title: APP_NAME,
@@ -766,6 +1048,49 @@ function wireIpc() {
     return result.filePaths[0];
   });
 
+  ipcMain.handle('update:pending', () => pendingUpdate);
+  ipcMain.handle('update:install', () => installPendingUpdate());
+  ipcMain.handle('update:notes', (_e, version) =>
+    fetchReleaseNotes(String(version || app.getVersion() || APP_VERSION), { rootDir: __dirname })
+  );
+  ipcMain.handle('cli:status', () => cliStatus());
+  ipcMain.handle('cli:install', () => installCli());
+  ipcMain.handle('cli:uninstall', () => uninstallCli());
+  ipcMain.handle('lock:available', () => canVerifyUser());
+  ipcMain.handle('dialog:saveFile', async (_e, opts = {}) => {
+    const r = await dialog.showSaveDialog(mainWindow && mainWindow.isVisible() ? mainWindow : undefined, {
+      title: String(opts.title || 'Save'),
+      defaultPath: path.join(app.getPath('documents'), path.basename(String(opts.defaultName || 'file'))),
+      filters: Array.isArray(opts.filters) ? opts.filters : undefined
+    });
+    return r.canceled ? null : r.filePath;
+  });
+  ipcMain.handle('report:pdf', async (_e, opts = {}) => {
+    if (!mainWindow) throw new Error('Window not ready');
+    const r = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save weekly report as PDF',
+      defaultPath: path.join(app.getPath('documents'), path.basename(String(opts.defaultName || 'Claude-Switcher-weekly-report.pdf'))),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }]
+    });
+    if (r.canceled || !r.filePath) return null;
+    const pdf = await mainWindow.webContents.printToPDF({
+      printBackground: true,
+      landscape: true,
+      pageSize: 'A4',
+      margins: { marginType: 'default' }
+    });
+    fs.writeFileSync(r.filePath, pdf);
+    shell.showItemInFolder(r.filePath);
+    return r.filePath;
+  });
+  ipcMain.handle('file:write', async (_e, filePath, text) => {
+    const target = String(filePath || '');
+    if (!target || !/\.(csv|txt)$/i.test(target)) throw new Error('Only .csv or .txt files can be written here');
+    fs.writeFileSync(target, String(text || ''), 'utf8');
+    shell.showItemInFolder(target);
+    return target;
+  });
+
   ipcMain.handle('update:check', async () => {
     try {
       return await checkForUpdate(app.getVersion() || APP_VERSION, __dirname);
@@ -786,21 +1111,14 @@ function wireIpc() {
       throw new Error('Download URL mismatch — refresh and try again');
     }
 
-    const urlName = decodeURIComponent(path.basename(new URL(url).pathname)) || '';
-    const fallbackName = IS_MAC
-      ? `Claude-Switcher-${check.remoteVersion}-mac.dmg`
-      : `Claude-Switcher-Setup-${check.remoteVersion}.exe`;
-    const safeName = /^[\w.\- ]+$/.test(urlName) ? urlName : fallbackName;
-    const dest = path.join(IS_MAC ? app.getPath('downloads') : app.getPath('temp'), safeName);
-    try {
-      if (fs.existsSync(dest)) fs.unlinkSync(dest);
-    } catch (_) {}
-
-    await downloadFile(url, dest, (p) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('update:progress', p);
-      }
-    });
+    const dest =
+      pendingUpdate && pendingUpdate.version === check.remoteVersion && fs.existsSync(pendingUpdate.path)
+        ? pendingUpdate.path
+        : await downloadUpdate(check, {
+            onProgress: (p) => {
+              if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update:progress', p);
+            }
+          });
 
     const openErr = await shell.openPath(dest);
     if (openErr) throw new Error(openErr);
@@ -832,6 +1150,7 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     buildAppMenu();
     wireIpc();
+    setAuthHook((reason) => verifyUser(reason, { window: mainWindow }));
     await startServer({ openBrowser: false });
     const settings = readSettings();
     applyStartupSetting(!!settings.startWithWindows);
@@ -840,6 +1159,7 @@ if (!gotLock) {
     registerHotkeys();
     startAutoSwitchMonitor();
     startBackupScheduler();
+    startUpdateChecker();
     // Fetch every 60s; rebuild the menu from cache every 15s so countdowns stay live.
     setInterval(() => refreshTrayMenu(), 60_000);
     setInterval(() => {

@@ -27,6 +27,21 @@ contextBridge.exposeInMainWorld('claudeSwitcher', {
   openZipDialog: (opts) => ipcRenderer.invoke('dialog:openZip', opts || {}),
   openDirectoryDialog: (opts) => ipcRenderer.invoke('dialog:openDirectory', opts || {}),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
+  pendingUpdate: () => ipcRenderer.invoke('update:pending'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  releaseNotes: (version) => ipcRenderer.invoke('update:notes', version || ''),
+  onUpdateReady: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('update:ready', handler);
+    return () => ipcRenderer.removeListener('update:ready', handler);
+  },
+  cliStatus: () => ipcRenderer.invoke('cli:status'),
+  installCli: () => ipcRenderer.invoke('cli:install'),
+  uninstallCli: () => ipcRenderer.invoke('cli:uninstall'),
+  lockAvailable: () => ipcRenderer.invoke('lock:available'),
+  saveFileDialog: (opts) => ipcRenderer.invoke('dialog:saveFile', opts || {}),
+  writeTextFile: (filePath, text) => ipcRenderer.invoke('file:write', filePath, text),
+  saveReportPdf: (opts) => ipcRenderer.invoke('report:pdf', opts || {}),
   downloadInstallUpdate: (url) => ipcRenderer.invoke('update:downloadInstall', url),
   onUpdateProgress: (cb) => {
     const handler = (_e, data) => cb(data);

@@ -33,6 +33,29 @@ xattr -dr com.apple.quarantine "/Applications/Claude Switcher.app"
 
 On first usage refresh macOS may ask to let `security` read **Claude Safe Storage** from your Keychain — click **Always Allow** to see live 5h / 7d usage (otherwise the app falls back to Claude's local usage history).
 
+## Command-line tool
+
+Settings → **Terminal command → Install** puts `cswitch` on your PATH (the app must be running):
+
+```bash
+cswitch status              # accounts, usage and reset times
+cswitch use work            # switch Claude Desktop (names can be shortened)
+cswitch best                # switch to the account with the most room left
+cswitch code . -a client    # open Claude Code in a folder (project rules pick the account)
+cswitch capacity            # room left across all accounts
+cswitch backup              # back up every account now
+```
+
+## Highlights in 1.3.1
+
+- **Schedules**: `Mon-Fri 09:00-18:00 => Work` switches accounts on a timetable; auto-switch can also spend the capacity that resets soonest first.
+- **Account locks**: Windows Hello or Touch ID before switching to, opening or exporting a locked account.
+- **Sessions**: search inside Claude Code conversations and resume one in any account.
+- **Project rules by git remote**: `git:github.com/acme/* => Client`.
+- **Shared Claude Code setup**: copy CLAUDE.md, settings, MCP servers and agents/commands/skills into every account.
+- **Move to another computer**: one encrypted file with every account, setting and rule.
+- Health check **Fix** buttons, verified backups with encrypted cloud copies, weekly report CSV/PDF with week-over-week comparison, plan renewal reminders, tray usage gauges, background updates, in-app feedback.
+
 ## How it works
 
 | | Windows | macOS |

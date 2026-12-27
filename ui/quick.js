@@ -25,13 +25,36 @@
     return `<span class="${cls}">${v}%</span>`;
   }
 
+  /**
+   * Fuzzy match: letters of the query in order, not necessarily together
+   * ("wrk" finds "Work", "cl ac" finds "Client Acme"). Higher is better; 0 = no match.
+   */
+  function fuzzy(q, text) {
+    const t = String(text || '').toLowerCase();
+    if (!q || !t) return 0;
+    if (t === q) return 100;
+    if (t.startsWith(q)) return 80;
+    const at = t.indexOf(q);
+    if (at >= 0) return /[\s\-_.@]/.test(t[at - 1] || ' ') ? 70 : 60;
+    const needle = q.replace(/\s+/g, '');
+    let ti = 0;
+    let run = 0;
+    let points = 0;
+    for (const ch of needle) {
+      const found = t.indexOf(ch, ti);
+      if (found < 0) return 0;
+      run = found === ti ? run + 1 : 1;
+      points += run + (found === 0 || /[\s\-_.@]/.test(t[found - 1]) ? 3 : 0);
+      ti = found + 1;
+    }
+    return Math.min(50, 10 + points);
+  }
+
   function score(p, q) {
     if (!q) return 1;
-    const name = String(p.DisplayName || p.Name).toLowerCase();
-    if (name.startsWith(q)) return 3;
-    if (name.includes(q)) return 2;
-    const hay = [p.Label, p.Email, ...(p.Tags || [])].filter(Boolean).join(' ').toLowerCase();
-    return hay.includes(q) ? 1 : 0;
+    const name = fuzzy(q, p.DisplayName || p.Name);
+    const other = Math.max(fuzzy(q, p.Label), fuzzy(q, p.Email), ...(p.Tags || []).map((t) => fuzzy(q, t)), 0);
+    return Math.max(name, other ? other - 5 : 0);
   }
 
   function render() {
@@ -70,6 +93,7 @@
       };
       if (p.Active) addBadge('active');
       if (p.Spare) addBadge('spare');
+      if (p.Locked) addBadge('locked');
       if (isExpired(p)) addBadge('sign-in needed', true);
       row.querySelector('.quick-sub').textContent = p.Subtitle || '';
       row.addEventListener('mouseenter', () => {
