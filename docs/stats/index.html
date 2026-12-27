@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f7f5f1" media="(prefers-color-scheme: light)" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -15,41 +15,19 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #111214;
-      --surface: #191a1d;
-      --surface-2: #212226;
-      --line: #2b2d32;
-      --grid: #26282c;
-      --text: #efefef;
-      --text-2: #9c9c9c;
-      --text-3: #6f7076;
-      --brand: #e8916f;
-      --brand-ink: #1a1a1a;
-      --series: #338ced;
-      --series-soft: rgba(51, 140, 237, 0.16);
-      --good: #0aac23;
-      --critical: #dc3c3d;
-      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --radius: 16px;
-      --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --bg: #161616; --surface: #1f1f1f; --surface-2: #2b2b2b; --line: #343434; --grid: #2c2c2c;
+      --text: #f5f5f4; --text-2: #c0bdb8; --text-3: #a8a29e;
+      --brand: #e8916f; --brand-ink: #1a1a1a; --series: #e8916f; --series-soft: rgba(232, 145, 111, 0.16);
+      --good: #4ade80; --warn: #fbbf24; --critical: #f87171; --shadow: none;
+      --radius: 16px; --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
     @media (prefers-color-scheme: light) {
       :root {
         color-scheme: light;
-        --bg: #f5f6f8;
-        --surface: #ffffff;
-        --surface-2: #f1f2f4;
-        --line: #e4e6ea;
-        --grid: #eef0f2;
-        --text: #191919;
-        --text-2: #666666;
-        --text-3: #8b8d93;
-        --brand: #d97757;
-        --brand-ink: #ffffff;
-        --series: #257de0;
-        --series-soft: rgba(37, 125, 224, 0.12);
-        --good: #008a17;
-        --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+        --bg: #f7f5f1; --surface: #ffffff; --surface-2: #efebe4; --line: #e4dfd6; --grid: #efebe4;
+        --text: #1c1c1c; --text-2: #57534e; --text-3: #6f6a64;
+        --brand: #c45a3a; --brand-ink: #ffffff; --series: #c45a3a; --series-soft: rgba(196, 90, 58, 0.12);
+        --good: #146c34; --warn: #7c4a00; --critical: #b91c1c; --shadow: 0 1px 2px rgba(60, 40, 20, 0.05);
       }
     }
     * { box-sizing: border-box; }
@@ -122,21 +100,29 @@
       background: var(--series-soft); color: var(--text); font-size: 13px; }
     .banner svg { flex: none; width: 18px; height: 18px; color: var(--series); margin-top: 1px; }
 
+    /* Summary */
+    .lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px 32px; padding: 22px; margin-bottom: 12px; }
+    .lead h2 { margin: 0; font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
+    .lead p { margin: 8px 0 0; font-size: 14px; color: var(--text-2); }
+    .look h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+    .look ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 14px; }
+    .look li { display: flex; gap: 10px; align-items: baseline; }
+    .look li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+    .look li.warn::before { background: var(--warn); }
+
     /* KPIs */
-    .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-    .kpi { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 132px; }
-    .kpi .label { font-size: 12px; color: var(--text-2); font-weight: 500; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi { display: flex; flex-direction: column; min-height: 118px; }
+    .kpi .label { font-size: 13px; color: var(--text-2); font-weight: 600; }
     .kpi .value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.1; }
-    .kpi .hint { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+    .kpi .hint { font-size: 13px; color: var(--text-2); margin-top: 5px; }
     .kpi .hint b { color: var(--text); font-weight: 600; }
-    .kpi .spark { margin-top: auto; height: 34px; width: 100%; display: block; }
-    .kpi-ring { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
-    .kpi-ring .value { margin-top: 0; }
-    .ring { width: 46px; height: 46px; flex: none; }
+    .kpi .spark { margin-top: auto; height: 30px; width: 100%; display: block; }
 
     /* Layout */
     .row { display: grid; gap: 12px; margin-top: 12px; }
     .row.main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     /* Chart */
@@ -149,7 +135,7 @@
     .chart-summary .v { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
     .chart { position: relative; height: 230px; }
     .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
-    .chart text { fill: var(--text-3); font-size: 11px; font-family: var(--font); }
+    .chart text { fill: var(--text-3); font-size: 12px; font-family: var(--font); }
     .tooltip {
       position: absolute; pointer-events: none; z-index: 2; min-width: 150px;
       background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
@@ -174,13 +160,29 @@
     .bar-row .meta { color: var(--text-2); white-space: nowrap; }
     .bar-row .meta b { color: var(--text); font-weight: 600; }
     .track { height: 8px; border-radius: 99px; background: var(--surface-2); margin-top: 6px; overflow: hidden; }
-    .fill { height: 100%; border-radius: 99px; background: var(--series); min-width: 3px; transition: width 0.5s ease; }
+    .fill { height: 100%; border-radius: 99px; background: var(--series); transition: width 0.5s ease; }
     .empty { color: var(--text-3); font-size: 13px; padding: 8px 0; }
     .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
       margin-top: 16px; color: var(--text-3); font-size: 12px; }
 
-    /* Skeleton */
-    .skeleton .value, .skeleton .chart-summary .v { color: transparent; background: var(--surface-2); border-radius: 6px; }
+    .chart-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+    .code { display: inline-grid; place-items: center; min-width: 28px; height: 20px; padding: 0 5px; margin-right: 9px; border-radius: 5px; background: var(--surface-2); color: var(--text-2); font-size: 11px; font-weight: 700; }
+    .flag { width: 24px; height: 18px; margin-right: 9px; border-radius: 3px; object-fit: cover; vertical-align: -4px; box-shadow: 0 0 0 1px var(--line); }
+    .bar-row .tag { margin-left: 8px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--good); }
+    .soon { padding: 14px; border: 1px dashed var(--line); border-radius: 12px; font-size: 13px; color: var(--text-2); }
+    .more { margin-top: 12px; }
+
+    /* Latest installs */
+    .table-scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+    .installs { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+    .installs th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 14px 8px 0; border-bottom: 1px solid var(--line); }
+    .installs td { padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); }
+    .installs tr:last-child td { border-bottom: 0; }
+    .installs .id { font-family: ui-monospace, Consolas, monospace; }
+    .installs .n { text-align: right; padding-right: 28px; }
+    .seen { display: inline-flex; align-items: center; gap: 7px; }
+    .seen::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+    .seen.today::before { background: var(--good); }
 
     /* Login */
     .login { min-height: calc(100vh - 60px); display: grid; place-items: center; }
@@ -202,20 +204,19 @@
     .field input:disabled { opacity: 0.6; }
 
     @media (max-width: 1080px) {
-      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .row.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 820px) {
-      .row.main, .row.three { grid-template-columns: minmax(0, 1fr); }
+      .lead, .row.main, .row.two, .row.three { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     }
     @media (max-width: 560px) {
-      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .kpi { min-height: 118px; padding: 14px; }
+      .kpi { min-height: 112px; padding: 14px; }
       .kpi .value { font-size: 26px; }
       .btn .lbl { display: none; }
       .chart { height: 200px; }
       .card-head { flex-direction: column; }
-      .tabs { width: 100%; }
+      .chart-tools, .tabs { width: 100%; }
       .tab { flex: 1; }
     }
   </style>
@@ -266,45 +267,53 @@
       <div>No installs have reported yet. Numbers appear once people run a released version with anonymous stats switched on.</div>
     </div>
 
+    <section class="card lead">
+      <div><h2 id="leadTitle"></h2><p id="leadText"></p></div>
+      <div class="look"><h3>Worth a look</h3><ul id="lookList"></ul></div>
+    </section>
+
     <section class="kpis" id="kpis">
       <div class="card kpi">
-        <div class="label">Total installs</div>
-        <div class="value num" id="installs">0</div>
-        <div class="hint" id="newInstalls">&nbsp;</div>
-        <svg class="spark" id="sparkInstalls" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg>
-      </div>
-      <div class="card kpi">
-        <div class="label">Activated</div>
-        <div class="kpi-ring">
-          <svg class="ring" viewBox="0 0 46 46" aria-hidden="true">
-            <circle cx="23" cy="23" r="19" fill="none" stroke="var(--surface-2)" stroke-width="6" />
-            <circle id="ringFill" cx="23" cy="23" r="19" fill="none" stroke="var(--series)" stroke-width="6"
-              stroke-linecap="round" stroke-dasharray="0 120" transform="rotate(-90 23 23)" />
-          </svg>
-          <div class="value num" id="activated">0</div>
-        </div>
-        <div class="hint" id="activationRate">&nbsp;</div>
-      </div>
-      <div class="card kpi">
         <div class="label">Active today</div>
-        <div class="value num" id="dau">0</div>
+        <div class="value num" id="dau">–</div>
         <div class="hint" id="dauHint">&nbsp;</div>
         <svg class="spark" id="sparkActive" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg>
       </div>
       <div class="card kpi">
-        <div class="label">Active · 7 days</div>
-        <div class="value num" id="wau">0</div>
+        <div class="label">Active this week</div>
+        <div class="value num" id="wau">–</div>
         <div class="hint" id="wauHint">&nbsp;</div>
       </div>
       <div class="card kpi">
-        <div class="label">Active · 30 days</div>
-        <div class="value num" id="mau">0</div>
+        <div class="label">Active in 30 days</div>
+        <div class="value num" id="mau">–</div>
         <div class="hint" id="mauHint">&nbsp;</div>
       </div>
       <div class="card kpi">
-        <div class="label">Accounts per user</div>
+        <div class="label">Total installs</div>
+        <div class="value num" id="installs">–</div>
+        <div class="hint" id="installsHint">&nbsp;</div>
+        <svg class="spark" id="sparkInstalls" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+      <div class="card kpi">
+        <div class="label">Finished setup</div>
+        <div class="value num" id="activated">–</div>
+        <div class="hint" id="activatedHint">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Still used after a week</div>
+        <div class="value num" id="kept">–</div>
+        <div class="hint" id="keptHint">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">On the latest version</div>
+        <div class="value num" id="latest">–</div>
+        <div class="hint" id="latestHint">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Accounts per install</div>
         <div class="value num" id="avgAccounts">–</div>
-        <div class="hint">average, activated installs</div>
+        <div class="hint" id="avgAccountsHint">&nbsp;</div>
       </div>
     </section>
 
@@ -312,13 +321,20 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Last 30 days</h2>
+            <h2 class="card-title">Activity</h2>
             <div class="card-sub" id="chartSub">Daily active installs</div>
           </div>
-          <div class="tabs" role="tablist" aria-label="Metric">
+          <div class="chart-tools">
+          <div class="tabs" role="tablist" aria-label="What to show">
             <button class="tab" role="tab" aria-selected="true" data-metric="active">Active</button>
-            <button class="tab" role="tab" aria-selected="false" data-metric="installs">Installs</button>
-            <button class="tab" role="tab" aria-selected="false" data-metric="activations">Activations</button>
+            <button class="tab" role="tab" aria-selected="false" data-metric="installs">New installs</button>
+            <button class="tab" role="tab" aria-selected="false" data-metric="activations">Setups</button>
+          </div>
+          <div class="seg" id="rangeSeg" role="group" aria-label="Period">
+            <button type="button" data-range="7" aria-pressed="false">7 days</button>
+            <button type="button" data-range="30" aria-pressed="true">30 days</button>
+            <button type="button" data-range="90" aria-pressed="false">90 days</button>
+          </div>
           </div>
         </div>
         <div class="chart-summary">
@@ -327,7 +343,7 @@
           <div><div class="k" id="sumK3">Peak day</div><div class="v num" id="sumV3">0</div></div>
         </div>
         <div class="chart" id="chart">
-          <svg id="chartSvg" role="img" aria-label="Daily chart, last 30 days"></svg>
+          <svg id="chartSvg" role="img" aria-label="Daily chart"></svg>
           <div class="tooltip hidden" id="tooltip"></div>
         </div>
         <details class="table">
@@ -339,7 +355,7 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Conversion</h2>
+            <h2 class="card-title">From install to regular use</h2>
             <div class="card-sub">Share of all installs</div>
           </div>
         </div>
@@ -347,19 +363,52 @@
       </div>
     </section>
 
+    <section class="row two">
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">Countries</h2><div class="card-sub" id="countriesSub">Installs seen in 30 days</div></div></div>
+        <div class="bars" id="countries"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">Features switched on</h2><div class="card-sub" id="featuresSub">Share of installs</div></div></div>
+        <div class="bars" id="features"></div>
+      </div>
+    </section>
+
     <section class="row three">
       <div class="card">
-        <div class="card-head"><div><h2 class="card-title">Versions</h2><div class="card-sub">Installs seen in 30 days</div></div></div>
+        <div class="card-head"><div><h2 class="card-title">App versions</h2><div class="card-sub" id="versionsSub">Installs seen in 30 days</div></div></div>
         <div class="bars" id="versions"></div>
       </div>
       <div class="card">
-        <div class="card-head"><div><h2 class="card-title">Platforms</h2><div class="card-sub">Installs seen in 30 days</div></div></div>
-        <div class="bars" id="platforms"></div>
+        <div class="card-head"><div><h2 class="card-title">System versions</h2><div class="card-sub" id="systemsSub">Installs seen in 30 days</div></div></div>
+        <div class="bars" id="systems"></div>
       </div>
       <div class="card">
-        <div class="card-head"><div><h2 class="card-title">Accounts per install</h2><div class="card-sub">All installs</div></div></div>
+        <div class="card-head"><div><h2 class="card-title">Do people keep using it?</h2><div class="card-sub" id="retentionSub">Used again after installing</div></div></div>
+        <div class="bars" id="retention"></div>
+      </div>
+    </section>
+
+    <section class="row three">
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">Accounts per install</h2><div class="card-sub" id="accountsSub">All installs</div></div></div>
         <div class="bars" id="accounts"></div>
       </div>
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">App languages</h2><div class="card-sub" id="languagesSub">Installs seen in 30 days</div></div></div>
+        <div class="bars" id="languages"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title">Downloads from GitHub</h2><div class="card-sub" id="downloadsSub">All versions, includes updates</div></div></div>
+        <div class="bars" id="downloads"></div>
+      </div>
+    </section>
+
+    <section class="card row">
+      <div class="card-head"><div><h2 class="card-title">Latest installs</h2><div class="card-sub">Anonymous: each row is a random ID, not a person’s name</div></div></div>
+      <div class="table-scroll"><table class="installs" id="recent"></table></div>
+      <div id="recentEmpty" class="soon hidden">This list appears after the database update.</div>
+      <div><button class="btn sm more hidden" id="btnMoreInstalls" type="button">Show all</button></div>
     </section>
 
     <section class="card messages-card" id="messages" aria-labelledby="messages-title">
@@ -375,7 +424,7 @@
     </section>
 
     <footer class="foot">
-      <span>Anonymous data only: random install ID, version, OS and account count.</span>
+      <span>Anonymous only: no names, emails, IP addresses, cities or Claude usage. Days are in UTC.</span>
       <button class="btn ghost" id="btnForget" type="button">Forget key on this device</button>
     </footer>
   </div>
@@ -396,12 +445,15 @@
 
     let data = null;
     let metric = 'active';
+    let range = 30;
+    let releases = null;
+    let allInstalls = false;
     let lastLoaded = 0;
 
     const METRICS = {
       active: { label: 'Active installs', sub: 'Daily active installs', total: 'Active days' },
       installs: { label: 'New installs', sub: 'New installs per day', total: 'New installs' },
-      activations: { label: 'Activations', sub: 'Installs that set up their first account', total: 'Activations' }
+      activations: { label: 'Setups finished', sub: 'Installs that added their first account', total: 'Setups finished' }
     };
 
     function showLogin(message) {
@@ -518,6 +570,7 @@
       showApp();
       render();
       loadInbox(key);
+      loadReleases();
     }
 
     /* ---------- messages (contact form) ---------- */
@@ -548,6 +601,7 @@
         }
         inbox = body;
         renderInbox();
+        if (data) render();
       } catch (err) {
         $('msgList').innerHTML = '';
         $('msgList').append(el('div', 'empty', /cs_inbox/.test(err.message) ? 'Messages are not set up yet. Run supabase/contact.sql in Supabase.' : 'Could not load messages.'));
@@ -663,13 +717,14 @@
 
     function niceMax(v) {
       if (v <= 4) return 4;
+      if (v <= 8) return 8;
       const p = Math.pow(10, Math.floor(Math.log10(v)));
-      for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
-      return 10 * p;
+      for (const m of [1.2, 1.6, 2, 4, 6, 8]) if (m * p >= v) return Math.round(m * p);
+      return 12 * p;
     }
 
     function drawChart() {
-      const days = (data && data.daily) || [];
+      const days = ((data && data.daily) || []).slice(-range);
       const svg = $('chartSvg');
       const box = $('chart').getBoundingClientRect();
       const W = Math.max(280, box.width);
@@ -703,7 +758,7 @@
       const n = Math.max(1, days.length);
       const slot = iw / n;
       const gap = 2;
-      const bw = Math.max(2, Math.min(22, slot - gap));
+      const bw = Math.max(2, Math.min(28, slot - gap));
       const r = Math.min(4, bw / 2);
       const bars = [];
 
@@ -722,12 +777,13 @@
         svg.appendChild(p);
         bars.push(p);
 
-        // x labels: first, last and every ~7 days
-        if (i === 0 || i === days.length - 1 || (i % 7 === 0 && i < days.length - 3)) {
+        // x labels: first, last and a few in between
+        const every = days.length <= 7 ? 1 : days.length <= 30 ? 7 : 15;
+        if (i === 0 || i === days.length - 1 || (i % every === 0 && i <= days.length - 1 - every / 2)) {
           const t = document.createElementNS(NS, 'text');
           t.setAttribute('x', x + bw / 2);
           t.setAttribute('y', H - 6);
-          t.setAttribute('text-anchor', i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle');
+          t.setAttribute('text-anchor', days.length <= 7 ? 'middle' : i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle');
           t.textContent = i === days.length - 1 ? 'Today' : shortDate(d.day);
           svg.appendChild(t);
         }
@@ -790,10 +846,10 @@
       $('sumV3').textContent = fmt(vals[peakIdx] || 0);
     }
 
-    function barList(el, rows, total, { emptyText = 'No data yet' } = {}) {
-      el.innerHTML = '';
+    function barList(box, rows, total, { emptyText = 'No data yet' } = {}) {
+      box.innerHTML = '';
       if (!rows || !rows.length || !total) {
-        el.innerHTML = `<div class="empty">${emptyText}</div>`;
+        box.innerHTML = `<div class="empty">${emptyText}</div>`;
         return;
       }
       rows.forEach((r) => {
@@ -805,83 +861,263 @@
             <span class="name"></span>
             <span class="meta num"><b>${fmt(r.count)}</b> · ${share}%</span>
           </div>
-          <div class="track"><div class="fill" style="width:${Math.min(100, share)}%"></div></div>`;
-        row.querySelector('.name').textContent = r.name;
-        el.appendChild(row);
+          <div class="track"><div class="fill" style="width:${r.count ? Math.max(1, Math.min(100, share)) : 0}%"></div></div>`;
+        const nm = row.querySelector('.name');
+        if (r.code) nm.append(flag(r.code));
+        nm.append(document.createTextNode(r.name));
+        if (r.tag) nm.append(el('span', 'tag', r.tag));
+        box.appendChild(row);
       });
     }
 
-    function prettyPlatform(raw) {
-      const [os, arch] = String(raw || '').trim().split(/\s+/);
-      if (os === 'win32') return `Windows${arch === 'arm64' ? ' (ARM)' : ''}`;
-      if (os === 'darwin') return `macOS · ${arch === 'arm64' ? 'Apple Silicon' : 'Intel'}`;
-      if (os === 'linux') return 'Linux';
-      return raw || 'Unknown';
+    /** "Windows 11 25H2", "macOS 15.5 · Apple Silicon"… */
+    const WIN_BUILDS = { 19045: '10 22H2', 19044: '10 21H2', 22000: '11 21H2', 22621: '11 22H2', 22631: '11 23H2', 26100: '11 24H2', 26200: '11 25H2' };
+    function systemName(os, version, arch) {
+      const v = String(version || '');
+      if (os === 'win32') {
+        const build = Number(v.split('.')[2]);
+        if (!build) return `Windows${arch === 'arm64' ? ' (ARM)' : ''}`;
+        return `Windows ${WIN_BUILDS[build] || `${build >= 22000 ? '11' : '10'} (build ${build})`}`;
+      }
+      if (os === 'darwin') return `macOS${v ? ' ' + v : ''}${arch ? (arch === 'arm64' ? ' · Apple Silicon' : ' · Intel') : ''}`;
+      return os === 'linux' ? 'Linux' : 'Unknown';
+    }
+    const names = (type) => { try { return new Intl.DisplayNames(undefined, { type }); } catch (_) { return null; } };
+    const REGION = names('region');
+    const LANGUAGE = names('language');
+    const nameFrom = (list, code) => { try { return (list && list.of(code)) || code; } catch (_) { return code; } };
+    /** Flag picture (Windows has no flag emojis). Shows the country code if it can't load. */
+    function flag(code) {
+      const text = () => el('span', 'code', code);
+      if (!/^[A-Z]{2}$/.test(code)) return text();
+      const img = el('img', 'flag');
+      img.alt = '';
+      img.width = 24;
+      img.height = 18;
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.replaceWith(text());
+      img.src = `https://flagcdn.com/${code.toLowerCase()}.svg`;
+      return img;
+    }
+    const FEATURES = {
+      auto_switch: 'Auto-switch', schedule: 'Schedule', hotkeys: 'Keyboard shortcuts', auto_backup: 'Automatic backup',
+      cloud_backup: 'Cloud backup', locks: 'Account lock', shared_setup: 'Shared Claude Code setup',
+      project_rules: 'Folder rules', tray_usage: 'Usage on tray icon', start_at_login: 'Start with computer'
+    };
+    const sum = (rows) => (rows || []).reduce((s, x) => s + x.count, 0);
+    const plural = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
+    const cmpVersion = (a, b) => {
+      const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+      return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+    };
+
+    /** Newest version: from GitHub, otherwise the newest one seen. */
+    function latestVersion() {
+      if (releases && releases.latest) return releases.latest;
+      const seen = (data.versions || []).map((v) => v.name).filter((v) => /^\d+\.\d+\.\d+$/.test(v)).sort(cmpVersion);
+      return seen[seen.length - 1] || null;
+    }
+
+    async function loadReleases() {
+      if (releases) return renderReleases();
+      try {
+        const res = await fetch('https://api.github.com/repos/sumanengbd/claude-switcher/releases?per_page=100');
+        if (!res.ok) throw new Error(String(res.status));
+        const list = (await res.json()).filter((x) => !x.draft && !x.prerelease);
+        const byType = { Installer: 0, Portable: 0, Mac: 0 };
+        list.forEach((rel) => (rel.assets || []).forEach((a) => {
+          if (/setup.*\.exe$/i.test(a.name)) byType.Installer += a.download_count;
+          else if (/portable.*\.exe$/i.test(a.name)) byType.Portable += a.download_count;
+          else if (/mac.*\.(dmg|zip)$/i.test(a.name)) byType.Mac += a.download_count;
+        }));
+        releases = {
+          latest: list.map((x) => x.tag_name.replace(/^v/, '')).sort(cmpVersion).pop() || null,
+          byType,
+          total: byType.Installer + byType.Portable + byType.Mac
+        };
+        render();
+      } catch (_) {
+        $('downloads').innerHTML = '<div class="empty">Could not reach GitHub.</div>';
+      }
+    }
+    function renderReleases() {
+      if (!releases) return;
+      $('downloadsSub').textContent = `${plural(releases.total, 'download')}, all versions, includes updates`;
+      barList($('downloads'), Object.entries(releases.byType).filter(([, n]) => n).map(([name, count]) => ({ name: name === 'Installer' ? 'Windows installer' : name === 'Portable' ? 'Windows portable' : 'Mac', count })), releases.total, { emptyText: 'No downloads yet' });
+    }
+
+    /** Lists that need version 1.3.2 or later. */
+    function detailList(id, rows, total) {
+      if (!data.info_total) {
+        $(id).innerHTML = '<div class="soon">Appears when people start using version 1.3.2, which sends this anonymously.</div>';
+        return;
+      }
+      barList($(id), rows, total);
+    }
+
+    const ago = (iso) => {
+      const day = (d) => Math.floor(d / 86400000);
+      const n = day(Date.now()) - day(Date.parse(iso));
+      return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 31 ? `${n} days ago` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+
+    function renderRecent() {
+      const rows = data.recent;
+      $('recentEmpty').classList.toggle('hidden', !!(rows && rows.length));
+      if (rows && !rows.length) $('recentEmpty').textContent = 'No installs yet.';
+      const table = $('recent');
+      table.innerHTML = '';
+      $('btnMoreInstalls').classList.toggle('hidden', !rows || rows.length <= 8);
+      if (!rows || !rows.length) return;
+      $('btnMoreInstalls').textContent = allInstalls ? 'Show fewer' : `Show ${rows.length - 8} more`;
+      const head = table.createTHead().insertRow();
+      ['Last used', 'ID', 'Country', 'System', 'App', 'Accounts', 'Days used', 'Installed'].forEach((h) => {
+        const th = el('th', /Accounts|Days/.test(h) ? 'n' : null, h);
+        th.scope = 'col';
+        head.append(th);
+      });
+      const body = table.createTBody();
+      rows.slice(0, allInstalls ? rows.length : 8).forEach((x) => {
+        const tr = body.insertRow();
+        const seen = ago(x.last_seen);
+        tr.insertCell().append(el('span', 'seen' + (seen === 'Today' ? ' today' : ''), seen));
+        const cell = (text, cls) => { const td = tr.insertCell(); td.textContent = text; if (cls) td.className = cls; };
+        cell(x.id, 'id');
+        const place = tr.insertCell();
+        if (x.country) place.append(flag(x.country), nameFrom(REGION, x.country));
+        else place.textContent = '–';
+        cell(systemName(x.os, x.os_version, x.arch));
+        cell(x.version || '–');
+        cell(fmt(x.accounts), 'n num');
+        cell(fmt(x.days_used), 'n num');
+        cell(ago(x.first_seen));
+      });
+    }
+
+    /** The headline and the short list of things to act on. */
+    function renderLead(outdated, latest, week) {
+      const d = data;
+      $('leadTitle').textContent = d.wau ? `${plural(d.wau, 'install')} used the app this week` : 'Nobody used the app this week yet';
+      const parts = [];
+      if (d.wau_prev != null) {
+        const diff = d.wau - d.wau_prev;
+        parts.push(diff === 0 ? 'The same as the week before.' : `${fmt(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} than the week before.`);
+      }
+      parts.push(d.new_7d ? `${plural(d.new_7d, 'new install')} in the last 7 days.` : 'No new installs in the last 7 days.');
+      const top = d.info_total && (d.countries || []).find((c) => c.name);
+      if (top) parts.push(`Most are in ${nameFrom(REGION, top.name)}.`);
+      $('leadText').textContent = parts.join(' ');
+
+      const look = [];
+      const open = ((inbox && inbox.messages) || []).filter((m) => m.status === 'open').length;
+      if (open) look.push([`${plural(open, 'message')} waiting for a reply`, true]);
+      if (outdated > 0) look.push([`${plural(outdated, 'active install')} still on a version older than ${latest}`, true]);
+      const stuck = d.installs - d.activated;
+      if (stuck > 0) look.push([`${plural(stuck, 'install')} never added an account. The first steps may need to be easier`, true]);
+      if (week && week.eligible >= 5 && week.back / week.eligible < 0.4) look.push([`Only ${pct(week.back, week.eligible)}% come back after a week`, true]);
+      if (d.info_total >= 5) {
+        const on = new Map((d.features || []).map((f) => [f.name, f.count]));
+        const least = Object.keys(FEATURES).filter((k) => !on.get(k)).slice(0, 2).map((k) => FEATURES[k]);
+        if (least.length) look.push([`Nobody uses ${least.join(' or ')} yet. People may not know about it`, true]);
+      }
+      if (d.installs > 0 && d.installs < 20) look.push(['Few installs so far, so percentages can jump quickly', false]);
+      if (!look.length) look.push(['Everything looks good', false]);
+      $('lookList').innerHTML = '';
+      look.slice(0, 4).forEach(([text, warn]) => $('lookList').append(el('li', warn ? 'warn' : '', text)));
     }
 
     function render() {
       const d = data;
       const days = d.daily || [];
+      const month = days.slice(-30);
       $('emptyBanner').classList.toggle('hidden', d.installs > 0);
       $('liveDot').classList.remove('off');
       updateAgo();
 
-      $('installs').textContent = fmt(d.installs);
-      $('newInstalls').innerHTML = `<b>+${fmt(d.new_7d)}</b> this week · <b>+${fmt(d.new_today)}</b> today`;
-
-      // Cumulative installs over 30 days for the sparkline.
-      let running = d.installs - days.reduce((s, x) => s + x.installs, 0);
-      sparkline($('sparkInstalls'), days.map((x) => (running += x.installs)));
-
-      $('activated').textContent = fmt(d.activated);
-      const rate = pct(d.activated, d.installs);
-      $('activationRate').innerHTML = `<b>${rate}%</b> of installs`;
-      const C = 2 * Math.PI * 19;
-      $('ringFill').setAttribute('stroke-dasharray', `${(rate / 100) * C} ${C}`);
-      $('ringFill').setAttribute('visibility', rate > 0 ? 'visible' : 'hidden');
+      const hint = (id, strong, rest) => {
+        const box = $(id + 'Hint');
+        box.innerHTML = '';
+        if (strong) box.append(el('b', null, strong));
+        box.append(document.createTextNode((strong ? ' ' : '') + rest));
+      };
+      const diffHint = (id, now, before, when) => {
+        const n = now - before;
+        if (n === 0) hint(id, '', `Same as ${when}`);
+        else hint(id, `${fmt(Math.abs(n))} ${n > 0 ? 'more' : 'fewer'}`, `than ${when}`);
+      };
 
       $('dau').textContent = fmt(d.dau);
-      const yesterday = days.length > 1 ? days[days.length - 2].active : 0;
-      const diff = d.dau - yesterday;
-      $('dauHint').innerHTML = days.length > 1 ? `${diff >= 0 ? '▲' : '▼'} <b>${fmt(Math.abs(diff))}</b> vs yesterday` : '&nbsp;';
-      sparkline($('sparkActive'), days.map((x) => x.active));
-
+      if (days.length > 1) diffHint('dau', d.dau, days[days.length - 2].active, 'yesterday');
+      sparkline($('sparkActive'), month.map((x) => x.active));
       $('wau').textContent = fmt(d.wau);
-      $('wauHint').innerHTML = `<b>${pct(d.wau, d.installs)}%</b> of installs`;
+      if (d.wau_prev != null) diffHint('wau', d.wau, d.wau_prev, 'the week before');
+      else hint('wau', `${pct(d.wau, d.installs)}%`, 'of all installs');
       $('mau').textContent = fmt(d.mau);
-      $('mauHint').innerHTML = `<b>${pct(d.mau, d.installs)}%</b> of installs`;
+      hint('mau', `${pct(d.mau, d.installs)}%`, 'of all installs');
+      $('installs').textContent = fmt(d.installs);
+      hint('installs', `${fmt(d.new_7d)} new`, `this week, ${fmt(d.new_today)} today`);
+      let running = d.installs - month.reduce((s, x) => s + x.installs, 0);
+      sparkline($('sparkInstalls'), month.map((x) => (running += x.installs)));
+      $('activated').textContent = d.installs ? `${pct(d.activated, d.installs)}%` : '–';
+      hint('activated', `${fmt(d.activated)} of ${fmt(d.installs)}`, 'added an account');
+      const week = (d.retention || []).find((x) => x.days === 7);
+      $('kept').textContent = week && week.eligible ? `${pct(week.back, week.eligible)}%` : '–';
+      if (week && week.eligible) hint('kept', `${fmt(week.back)} of ${fmt(week.eligible)}`, 'older installs');
+      else hint('kept', '', 'Not enough data yet');
+      const latest = latestVersion();
+      const versions = (d.versions || []).slice().sort((a, b) => cmpVersion(b.name, a.name));
+      const vTotal = sum(versions);
+      const current = versions.filter((v) => latest && cmpVersion(v.name, latest) >= 0).reduce((s, v) => s + v.count, 0);
+      $('latest').textContent = vTotal && latest ? `${pct(current, vTotal)}%` : '–';
+      hint('latest', latest ? `${fmt(current)} of ${fmt(vTotal)}` : '', latest ? `on ${latest}` : 'No data yet');
       $('avgAccounts').textContent = d.avg_accounts == null ? '–' : Number(d.avg_accounts).toFixed(1);
+      hint('avgAccounts', '', 'Average, after setup');
 
+      renderLead(vTotal - current, latest, week);
       drawChart();
 
       // Daily table (accessible alternative to the chart).
       $('dailyTable').innerHTML =
-        '<thead><tr><th>Day</th><th>Active</th><th>Installs</th><th>Activations</th></tr></thead><tbody>' +
-        days.slice().reverse().map((x) =>
+        '<thead><tr><th>Day</th><th>Active</th><th>New installs</th><th>Setups</th></tr></thead><tbody>' +
+        days.slice(-range).reverse().map((x) =>
           `<tr><td>${longDate(x.day)}</td><td>${fmt(x.active)}</td><td>${fmt(x.installs)}</td><td>${fmt(x.activations)}</td></tr>`).join('') +
         '</tbody>';
 
       barList($('funnel'), [
         { name: 'Installed', count: d.installs, share: d.installs ? 100 : 0 },
-        { name: 'Activated', count: d.activated },
-        { name: 'Active this month', count: d.mau },
+        { name: 'Finished setup', count: d.activated },
+        { name: 'Active in 30 days', count: d.mau },
         { name: 'Active this week', count: d.wau },
         { name: 'Active today', count: d.dau }
       ], d.installs, { emptyText: 'No installs yet' });
 
-      const versions = d.versions || [];
-      const vTotal = versions.reduce((s, x) => s + x.count, 0);
-      barList($('versions'), versions.slice(0, 6).map((v) => ({ ...v, name: v.name === '?' ? 'Unknown' : `v${v.name}` })), vTotal);
-
-      const platforms = d.platforms || [];
-      const pTotal = platforms.reduce((s, x) => s + x.count, 0);
-      barList($('platforms'), platforms.map((p) => ({ ...p, name: prettyPlatform(p.name) })), pTotal);
-
-      const accounts = d.accounts || [];
-      const aTotal = accounts.reduce((s, x) => s + x.count, 0);
-      barList($('accounts'), accounts.map((a) => ({
-        ...a, name: a.name === '0' ? 'Not set up' : `${a.name} account${a.name === '1' ? '' : 's'}`
-      })), aTotal);
+      const top = (rows, n) => {
+        const list = rows.slice(0, n);
+        const rest = sum(rows.slice(n));
+        return rest ? [...list, { name: 'Others', count: rest }] : list;
+      };
+      detailList('countries', top((d.countries || []).map((c) => ({ count: c.count, code: c.name || '?', name: c.name ? nameFrom(REGION, c.name) : 'Unknown' })), 8), d.info_total);
+      const kinds = (d.install_types || []).filter((t) => t.name).map((t) => `${fmt(t.count)} ${t.name}`);
+      $('systemsSub').textContent = ['Installs seen in 30 days', kinds.join(', ')].filter(Boolean).join(' · ');
+      const systems = new Map();
+      (d.systems || []).forEach((x) => {
+        const name = systemName(x.os, x.os === 'darwin' ? String(x.version || '').split('.')[0] : x.version);
+        systems.set(name, (systems.get(name) || 0) + x.count);
+      });
+      if (d.info_total) detailList('systems', top([...systems].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count), 8), d.info_total);
+      else barList($('systems'), (d.platforms || []).map((p) => { const [os, arch] = String(p.name).split(' '); return { count: p.count, name: systemName(os, '', arch) }; }), sum(d.platforms));
+      barList($('versions'), top(versions.map((v) => ({ count: v.count, name: v.name === '?' ? 'Unknown' : v.name, tag: v.name === latest ? 'Latest' : null })), 6), vTotal);
+      const on = new Map((d.features || []).map((f) => [f.name, f.count]));
+      detailList('features', Object.keys(FEATURES).map((k) => ({ name: FEATURES[k], count: on.get(k) || 0 })).sort((a, b) => b.count - a.count), d.info_total);
+      const keep = (d.retention || []).filter((x) => x.eligible);
+      if (keep.length) barList($('retention'), keep.map((x) => ({ name: x.days === 1 ? 'After 1 day' : `After ${x.days} days`, count: x.back, share: pct(x.back, x.eligible) })), 1);
+      else $('retention').innerHTML = `<div class="soon">${d.retention ? 'Appears when the first install is a day old.' : 'This appears after the database update.'}</div>`;
+      detailList('languages', top((d.languages || []).map((l) => ({ count: l.count, name: l.name ? nameFrom(LANGUAGE, l.name) : 'Unknown' })), 6), d.info_total);
+      barList($('accounts'), (d.accounts || []).map((a) => ({
+        ...a, name: a.name === '0' ? 'None yet' : `${a.name} account${a.name === '1' ? '' : 's'}`
+      })), sum(d.accounts));
+      renderReleases();
+      renderRecent();
     }
 
     function updateAgo() {
@@ -906,9 +1142,15 @@
       i.type = i.type === 'password' ? 'text' : 'password';
     });
     $('btnRefresh').addEventListener('click', load);
-    document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#rangeSeg button').forEach((b) => b.addEventListener('click', () => {
+      range = Number(b.dataset.range);
+      document.querySelectorAll('#rangeSeg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (data) render();
+    }));
+    $('btnMoreInstalls').addEventListener('click', () => { allInstalls = !allInstalls; renderRecent(); });
+    document.querySelectorAll('#messages .seg button').forEach((b) => b.addEventListener('click', () => {
       msgFilter = b.dataset.filter;
-      document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll('#messages .seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       if (inbox) renderInbox();
     }));
     $('btnForget').addEventListener('click', () => { localStorage.removeItem(STORE_KEY); data = null; showLogin(); });
