@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sumanengbd.github.io/claude-switcher/sitemap.xml

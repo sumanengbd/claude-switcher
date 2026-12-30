@@ -9,6 +9,7 @@
  * `downloadUrl` stays the Windows installer so v1.2.x Windows builds keep updating.
  */
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -20,6 +21,19 @@ function repoSlug(pkg) {
     .replace(/^https?:\/\/github\.com\//, '')
     .replace(/^git@github\.com:/, '')
     .replace(/\.git$/, '');
+}
+
+/** Reads the built installers in dist/<version>/. Null when they are not on this computer. */
+function fileInfo(version, base) {
+  const out = {};
+  for (const [key, kind] of [['setup', 'Setup'], ['portable', 'Portable']]) {
+    const name = `Claude-Switcher-${kind}-${version}.exe`;
+    const local = path.join(root, 'dist', version, name);
+    if (!fs.existsSync(local)) continue;
+    const data = fs.readFileSync(local);
+    out[key] = { url: `${base}/${name}`, size: data.length, sha256: crypto.createHash('sha256').update(data).digest('hex') };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 function buildManifest({ winOnly = false, notes = null } = {}) {
@@ -34,6 +48,8 @@ function buildManifest({ winOnly = false, notes = null } = {}) {
     downloads['darwin-arm64'] = `${base}/Claude-Switcher-${version}-mac-arm64.dmg`;
     downloads['darwin-x64'] = `${base}/Claude-Switcher-${version}-mac-x64.dmg`;
   }
+  // Size and checksum of each file, for the website (older apps ignore this).
+  const files = fileInfo(version, base);
   return {
     slug,
     manifest: {
@@ -42,6 +58,7 @@ function buildManifest({ winOnly = false, notes = null } = {}) {
       notes: notes || `Claude Switcher v${version}`,
       downloadUrl: win,
       downloads,
+      ...(files && { files }),
       publishedAt: new Date().toISOString()
     }
   };

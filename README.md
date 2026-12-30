@@ -15,23 +15,11 @@ Get the latest version from the **[website](https://sumanengbd.github.io/claude-
 | Platform | File |
 | --- | --- |
 | Windows 10/11 | `Claude-Switcher-Setup-<version>.exe` (or the Portable `.exe`) |
-| macOS — Apple Silicon (M1–M4) | `Claude-Switcher-<version>-mac-arm64.dmg` |
-| macOS — Intel | `Claude-Switcher-<version>-mac-x64.dmg` |
+| macOS (Apple Silicon and Intel) | Coming soon. [Get notified](https://sumanengbd.github.io/claude-switcher/#notify-mac) |
 
-### First launch on macOS
+You need Claude Desktop installed and signed in once. The Windows app is not code-signed yet, so SmartScreen may show a warning: click **More info → Run anyway**. The website shows the [SHA-256 of the latest installer](https://sumanengbd.github.io/claude-switcher/#trust) so you can check it.
 
-The Mac build is ad-hoc signed but not notarized by Apple, so Gatekeeper blocks the first open:
-
-1. Open the DMG and drag **Claude Switcher** into **Applications**.
-2. Open it once (you'll see a warning), then go to **System Settings → Privacy & Security** and click **Open Anyway**.
-
-Or, in Terminal:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/Claude Switcher.app"
-```
-
-On first usage refresh macOS may ask to let `security` read **Claude Safe Storage** from your Keychain — click **Always Allow** to see live 5h / 7d usage (otherwise the app falls back to Claude's local usage history).
+Guides: [set up each feature](https://sumanengbd.github.io/claude-switcher/guides/).
 
 ## Command-line tool
 
@@ -49,7 +37,7 @@ cswitch backup              # back up every account now
 ## Highlights in 1.3.1
 
 - **Schedules**: `Mon-Fri 09:00-18:00 => Work` switches accounts on a timetable; auto-switch can also spend the capacity that resets soonest first.
-- **Account locks**: Windows Hello or Touch ID before switching to, opening or exporting a locked account.
+- **Account locks**: Windows Hello before switching to, opening or exporting a locked account.
 - **Sessions**: search inside Claude Code conversations and resume one in any account.
 - **Project rules by git remote**: `git:github.com/acme/* => Client`.
 - **Shared Claude Code setup**: copy CLAUDE.md, settings, MCP servers and agents/commands/skills into every account.
@@ -58,14 +46,14 @@ cswitch backup              # back up every account now
 
 ## How it works
 
-| | Windows | macOS |
+| | Windows | macOS (coming soon) |
 | --- | --- | --- |
 | Claude Desktop data | `%APPDATA%\Claude` (junction) | `~/Library/Application Support/Claude` (symlink) |
 | Engine | `ClaudeSwitch.ps1` (PowerShell) | `lib/claude-engine.js` (Node) |
 | Claude Code login | `~/.claude/.credentials.json` | Keychain item `Claude Code-credentials` |
 | Hotkeys | Ctrl+Alt+1…9 | ⌘⌥1…9 |
 
-Profiles live in `~/.claude-switch` on both platforms.
+Profiles live in `~/.claude-switch`.
 
 ## Privacy: anonymous usage stats
 

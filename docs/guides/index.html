@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<!-- Made by scripts/build-pages.js. Edit the text there. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guides for using multiple Claude accounts | Claude Switcher</title>
+  <meta name="description" content="Set up auto-switch, usage timers, backups, folder rules, Claude Code settings and hotkeys in Claude Switcher, three steps each." />
+  <link rel="canonical" href="https://sumanengbd.github.io/claude-switcher/guides/" />
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+  <meta property="og:site_name" content="Claude Switcher" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Guides for using multiple Claude accounts" />
+  <meta property="og:description" content="Set up auto-switch, usage timers, backups, folder rules, Claude Code settings and hotkeys in Claude Switcher, three steps each." />
+  <meta property="og:url" content="https://sumanengbd.github.io/claude-switcher/guides/" />
+  <meta property="og:image" content="https://sumanengbd.github.io/claude-switcher/assets/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Guides for using multiple Claude accounts" />
+  <meta name="twitter:description" content="Set up auto-switch, usage timers, backups, folder rules, Claude Code settings and hotkeys in Claude Switcher, three steps each." />
+  <meta name="twitter:image" content="https://sumanengbd.github.io/claude-switcher/assets/share.png" />
+  <link rel="icon" href="../assets/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Claude Switcher guides","dateModified":"2026-12-30","url":"https://sumanengbd.github.io/claude-switcher/guides/"}</script>
+</head>
+<body>
+  <header class="nav scrolled">
+    <div class="wrap">
+      <a class="logo" href="../" aria-label="Claude Switcher home"><img src="../assets/favicon.png" alt="" width="30" height="30" /><span>Claude Switcher</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="../#features">Features</a>
+        <a href="./">Guides</a>
+        <a href="../#faq">FAQ</a>
+        <a class="btn primary nav-dl" data-cta="nav" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="cta-label">Download</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+      <p class="crumbs"><a href="../">Claude Switcher</a> / Guides</p>
+      <h1>Guides</h1>
+      <p class="lead">Short steps for each feature, and answers to common questions about using more than one Claude account.</p>
+      <h2 id="questions">Common questions</h2>
+      <ul class="toc">
+        <li><a href="multiple-claude-accounts-one-pc.html">Multiple Claude accounts on one PC</a></li>
+        <li><a href="multiple-claude-code-logins.html">Multiple Claude Code logins</a></li>
+        <li><a href="switch-claude-accounts-without-signing-out.html">Switch without signing out</a></li>
+        <li><a href="claude-usage-limit-switch-account.html">When you reach a usage limit</a></li>
+        <li><a href="work-personal-client-claude-accounts.html">Work, personal and client accounts</a></li>
+        <li><a href="claude-code-settings-per-account.html">Claude Code settings per account</a></li>
+        <li><a href="backup-restore-claude-profiles.html">Back up and restore profiles</a></li>
+      </ul>
+      <h2 id="features">Set up a feature</h2>
+      <ul class="toc">
+        <li><a href="#auto-switch">Auto-switch at a limit</a></li>
+        <li><a href="#timers">5-hour and 7-day timers</a></li>
+        <li><a href="#tray">Startup and tray usage</a></li>
+        <li><a href="#backup">Automatic backup</a></li>
+        <li><a href="#folder-rules">Folder rules</a></li>
+        <li><a href="#claude-code">Claude Code per account</a></li>
+        <li><a href="#second-pc">Second PC</a></li>
+        <li><a href="#hotkeys">Quick switch hotkey</a></li>
+      </ul>
+
+      <section id="auto-switch" class="guide" aria-labelledby="auto-switch-title">
+        <h2 id="auto-switch-title">Switch automatically at a limit</h2>
+        <p>You run out in the middle of a task and have to work out which account still has room.</p>
+        <ol>
+          <li>Open <b>Settings → Auto-switch</b> and turn on <b>Switch accounts automatically</b>.</li>
+          <li>Set the percentages that count as nearly full. They start at 90% for the 5-hour limit and 95% for the 7-day limit.</li>
+          <li>Choose which account is next: the one with the <b>most room left</b>, or the one that <b>resets soonest</b>.</li>
+        </ol>
+        <figure class="shot"><img src="../assets/shots/auto-switch.jpg" alt="Auto-switch settings, shown with sample accounts" width="1370" height="914" loading="lazy" /><figcaption>Auto-switch settings, shown with sample accounts</figcaption></figure>
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>It didn’t switch? By default it only switches <b>while Claude is closed</b>, so your work isn’t interrupted. While Claude is open, it suggests the next account instead. Turn off <b>Only while Claude is closed</b> to change that.</li><li>Locked accounts and accounts marked “never auto-switch” are skipped. Spare accounts are used last.</li></ul></div>
+      </section>
+
+      <section id="timers" class="guide" aria-labelledby="timers-title">
+        <h2 id="timers-title">See your 5-hour and 7-day reset times</h2>
+        <p>Claude has a 5-hour limit and a 7-day limit, and it’s hard to remember when each account is free again.</p>
+        <ol>
+          <li>Open the <b>Accounts</b> page. Every account shows how much of both limits is used.</li>
+          <li>Look under each bar for the time until it resets.</li>
+          <li>To be told when an account is free again, turn on <b>Tell me when a limited account is available again</b> in <b>Settings → Alerts</b>.</li>
+        </ol>
+        <figure class="shot"><img src="../assets/shots/accounts.jpg" alt="Usage and reset times, shown with sample accounts" width="1370" height="914" loading="lazy" /><figcaption>Usage and reset times, shown with sample accounts</figcaption></figure>
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>No numbers for an account? Its sign-in may have expired. Switch to it, sign in once inside Claude, then come back.</li></ul></div>
+      </section>
+
+      <section id="tray" class="guide" aria-labelledby="tray-title">
+        <h2 id="tray-title">Start with your computer and show usage in the tray</h2>
+        <p>You want to see how much is left without opening a window.</p>
+        <ol>
+          <li>In <b>Settings → General</b>, turn on <b>Start with Windows</b>.</li>
+          <li>Turn on <b>Start minimized to tray</b> if you don’t want the window to open each time.</li>
+          <li>Turn on <b>Show 5h usage on the tray icon</b>.</li>
+        </ol>
+        
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>Can’t see the icon? Windows may hide it. Click the <b>^</b> arrow near the clock and drag Claude Switcher onto the taskbar.</li></ul></div>
+      </section>
+
+      <section id="backup" class="guide" aria-labelledby="backup-title">
+        <h2 id="backup-title">Back up and restore automatically</h2>
+        <p>If something goes wrong with a profile, you don’t want to set up every account again.</p>
+        <ol>
+          <li>Open <b>Backups</b> and set <b>Automatic backup</b> to every day or every week.</li>
+          <li>If you like, choose a cloud folder and a password in <b>Settings → Backups</b>. With a password, the cloud copy is encrypted.</li>
+          <li>To go back, quit Claude Desktop, pick a backup and click <b>Restore</b>. A safety backup is made first.</li>
+        </ol>
+        <figure class="shot"><img src="../assets/shots/backups.jpg" alt="The Backups page, shown with sample accounts" width="1370" height="914" loading="lazy" /><figcaption>The Backups page, shown with sample accounts</figcaption></figure>
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>Backups contain sign-ins, so keep them private. The copy on your computer is not encrypted.</li><li>Caches and Claude Code conversations are not included.</li></ul></div>
+      </section>
+
+      <section id="folder-rules" class="guide" aria-labelledby="folder-rules-title">
+        <h2 id="folder-rules-title">Use the right account for each project</h2>
+        <p>You open a client’s project in Claude Code and only later notice you used your own account.</p>
+        <ol>
+          <li>Open <b>Settings → Claude Code</b> and find <b>Which account to use for each folder</b>.</li>
+          <li>Write one rule per line, such as <code>C:\clients\* =&gt; Client</code>, then click <b>Save</b>.</li>
+          <li>Open projects with <b>Code in folder…</b>. The matching account is chosen for you.</li>
+        </ol>
+        <figure class="shot"><img src="../assets/shots/folder.jpg" alt="Code in folder, shown with sample accounts" width="1370" height="914" loading="lazy" /><figcaption>Code in folder, shown with sample accounts</figcaption></figure>
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>Wrong account? The most specific rule wins, and rules for a git address, such as <code>git:github.com/acme/* =&gt; Client</code>, win over folder rules.</li><li>Rules apply when you open Claude Code from Claude Switcher or with <code>cswitch code</code>, not when you type <code>claude</code> yourself.</li></ul></div>
+      </section>
+
+      <section id="claude-code" class="guide" aria-labelledby="claude-code-title">
+        <h2 id="claude-code-title">Give each account its own Claude Code settings</h2>
+        <p>Work and personal projects need different models, folders or environment variables.</p>
+        <ol>
+          <li>On the <b>Accounts</b> page, open <b>⋯ → Account settings</b>.</li>
+          <li>Set a <b>Start folder</b>, <b>Model</b> and <b>Environment variables</b>. Leave any of them empty to use the default.</li>
+          <li>Open Claude Code for that account from Claude Switcher.</li>
+        </ol>
+        
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>Want the same CLAUDE.md, MCP servers or skills everywhere? Turn on <b>Use the same setup in every account</b> in <b>Settings → Claude Code</b>.</li><li>“claude” not found? Install Claude Code first, then try again.</li></ul></div>
+      </section>
+
+      <section id="second-pc" class="guide" aria-labelledby="second-pc-title">
+        <h2 id="second-pc-title">Take an account to a second PC</h2>
+        <p>You have a laptop too and don’t want to rebuild your accounts by hand.</p>
+        <ol>
+          <li>On the first PC, choose <b>⋯ → Export share pack…</b> for one account. For everything, use <b>Backups → Moving to a new computer? → Export</b>.</li>
+          <li>Copy the file to the second PC yourself, for example on a USB stick, and install Claude Switcher there.</li>
+          <li>For a share pack, choose <b>New account → From backup / share pack (.zip)</b>. For everything, use <b>Import</b> on the Backups page.</li>
+        </ol>
+        
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>Asked to sign in? Windows protects some sign-ins for the PC they were made on, so you may need to sign in once per account.</li><li>These files can contain sign-ins. Only use them for your own computers, and never post or email them.</li></ul></div>
+      </section>
+
+      <section id="hotkeys" class="guide" aria-labelledby="hotkeys-title">
+        <h2 id="hotkeys-title">Switch from the keyboard</h2>
+        <p>Opening a window for something you do ten times a day is slow.</p>
+        <ol>
+          <li>Make sure <b>Keyboard shortcuts</b> is on in <b>Settings → General</b>.</li>
+          <li>Press <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Alt</kbd> <kbd class="kbd">K</kbd> to open quick switch from anywhere.</li>
+          <li>Or press <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Alt</kbd> <kbd class="kbd">1</kbd> to <kbd class="kbd">9</kbd> for an account, or <kbd class="kbd">0</kbd> for the one with the most room.</li>
+        </ol>
+        
+        <div class="tip"><b>If it doesn’t work as expected</b><ul><li>Nothing happens? Claude Switcher must be running, and another app may already use the same keys.</li><li>Switching closes and reopens Claude Desktop, so finish what you’re typing first.</li></ul></div>
+      </section>
+      <p>Still stuck, or missing something? <a href="../#contact">Send a message</a> or open an issue on <a href="https://github.com/sumanengbd/claude-switcher/issues" rel="noopener">GitHub</a>.</p>
+      <aside class="get" aria-labelledby="get-title">
+        <h2 id="get-title">Get Claude Switcher</h2>
+        <p>Free for Windows 10 and 11. <span data-mac-soon>The macOS version is coming soon.</span></p>
+        <div class="cta">
+          <a class="btn primary big two-line" data-cta="guide" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="dl-main"><span class="cta-label">Download for Windows</span><small class="cta-sub">Latest version · Free</small></span></a>
+          <a class="btn big" data-cta-alt data-place="guide" href="#notify-mac" hidden>Notify me for Mac</a>
+          <button class="btn big" type="button" data-share="page"><span>Copy link</span></button>
+        </div>
+        <div class="cta-meta"><a href="../app/">Try the live preview</a><a href="https://youtu.be/xgNLRF_CWqw" rel="noopener">Watch the video</a><a href="../#trust">Before you install</a><a data-win-link data-place="guide" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Get the Windows version</a></div>
+      </aside>
+      <p class="disclaimer">Claude Switcher is an unofficial tool. It is not made by or affiliated with Anthropic. “Claude” is a trademark of Anthropic.</p>
+  </main>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+/* Only for the website preview on phones. The real window is never narrower than
+   780px, so ui/styles.css has no layout this small. Kept by hand. */
+@media (max-width: 720px) {
+  .side-collapsed .sidebar { width: 56px; padding-left: 8px; padding-right: 8px; }
+  .accounts-header { flex-wrap: wrap; gap: 12px; }
+  .accounts-header > * { flex: 1 1 100%; min-width: 0; }
+  .instance-row, #activeAccount .instance-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .instance-usage { width: 100%; }
+  .weekly-actions { flex: 1 1 100%; min-width: 0; }
+  .settings-layout, .week-body { grid-template-columns: minmax(0, 1fr); }
+}

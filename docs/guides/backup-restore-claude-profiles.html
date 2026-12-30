@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- Made by scripts/build-pages.js. Edit the text there. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Back up and restore Claude account profiles | Claude Switcher</title>
+  <meta name="description" content="What is saved in a Claude Desktop profile, how to copy it by hand on Windows, and how to make automatic backups you can restore." />
+  <link rel="canonical" href="https://sumanengbd.github.io/claude-switcher/guides/backup-restore-claude-profiles.html" />
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+  <meta property="og:site_name" content="Claude Switcher" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Back up and restore Claude account profiles" />
+  <meta property="og:description" content="What is saved in a Claude Desktop profile, how to copy it by hand on Windows, and how to make automatic backups you can restore." />
+  <meta property="og:url" content="https://sumanengbd.github.io/claude-switcher/guides/backup-restore-claude-profiles.html" />
+  <meta property="og:image" content="https://sumanengbd.github.io/claude-switcher/assets/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Back up and restore Claude account profiles" />
+  <meta name="twitter:description" content="What is saved in a Claude Desktop profile, how to copy it by hand on Windows, and how to make automatic backups you can restore." />
+  <meta name="twitter:image" content="https://sumanengbd.github.io/claude-switcher/assets/share.png" />
+  <link rel="icon" href="../assets/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Back up and restore Claude account profiles","description":"What is saved in a Claude Desktop profile, how to copy it by hand on Windows, and how to make automatic backups you can restore.","dateModified":"2026-12-30","image":"https://sumanengbd.github.io/claude-switcher/assets/share.png","author":{"@type":"Person","name":"Suman Ali","url":"https://github.com/sumanengbd"},"url":"https://sumanengbd.github.io/claude-switcher/guides/backup-restore-claude-profiles.html"}</script>
+</head>
+<body>
+  <header class="nav scrolled">
+    <div class="wrap">
+      <a class="logo" href="../" aria-label="Claude Switcher home"><img src="../assets/favicon.png" alt="" width="30" height="30" /><span>Claude Switcher</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="../#features">Features</a>
+        <a href="./">Guides</a>
+        <a href="../#faq">FAQ</a>
+        <a class="btn primary nav-dl" data-cta="nav" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="cta-label">Download</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+      <article>
+      <p class="crumbs"><a href="../">Claude Switcher</a> / <a href="./">Guides</a></p>
+      <h1>Back up and restore Claude account profiles</h1>
+<p class="lead">Your chats are saved in your Claude account online. A profile backup is for the other part: the sign-in and settings on your PC, so you don’t have to set up each account again.</p>
+<h2>By hand</h2>
+<ol>
+<li>Quit Claude Desktop fully, including from the tray.</li>
+<li>Copy <code>%APPDATA%\Claude</code> to a safe place. It can be large because it includes caches.</li>
+<li>To restore, quit Claude again and put the copy back.</li>
+</ol>
+<p>Keep the copy private, because it contains your sign-in.</p>
+<h2>With Claude Switcher</h2>
+<ol>
+<li>Open <b>Backups</b> and click <b>Back up now</b>, or set <b>Automatic backup</b> to every day or every week.</li>
+<li>Choose how many to keep, and a cloud folder if you want a second copy. Add a password to encrypt the cloud copy.</li>
+<li>To restore, quit Claude, choose a backup and check the preview. A safety backup of the current state is made first.</li>
+</ol>
+<figure class="shot"><img src="../assets/shots/backups.jpg" alt="The Backups page, shown with sample accounts" width="1370" height="914" loading="lazy" /><figcaption>The Backups page, shown with sample accounts</figcaption></figure>
+      <h2>Questions</h2>
+      <div class="faq">
+        <details><summary>Can I restore on another computer?</summary><div class="ans"><p>Yes, but Windows protects some sign-ins for the PC they were made on. You may need to sign in once per account.</p></div></details>
+        <details><summary>Are Claude Code conversations in the backup?</summary><div class="ans"><p>No. Backups leave out caches and conversations to stay small. Copy your Claude Code folder yourself if you need them.</p></div></details>
+        <details><summary>Where are backups saved?</summary><div class="ans"><p>In the .claude-switch folder in your Windows user folder. Click Open folder on the Backups page to see them.</p></div></details>
+      </div>
+      <h2>Related</h2>
+      <ul class="toc">
+        <li><a href="multiple-claude-accounts-one-pc.html">Multiple Claude accounts on one PC</a></li>
+        <li><a href="multiple-claude-code-logins.html">Multiple Claude Code logins</a></li>
+        <li><a href="switch-claude-accounts-without-signing-out.html">Switch without signing out</a></li>
+        <li><a href="claude-usage-limit-switch-account.html">When you reach a usage limit</a></li>
+      </ul>
+      </article>
+      <aside class="get" aria-labelledby="get-title">
+        <h2 id="get-title">Get Claude Switcher</h2>
+        <p>Free for Windows 10 and 11. <span data-mac-soon>The macOS version is coming soon.</span></p>
+        <div class="cta">
+          <a class="btn primary big two-line" data-cta="guide" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="dl-main"><span class="cta-label">Download for Windows</span><small class="cta-sub">Latest version · Free</small></span></a>
+          <a class="btn big" data-cta-alt data-place="guide" href="#notify-mac" hidden>Notify me for Mac</a>
+          <button class="btn big" type="button" data-share="page"><span>Copy link</span></button>
+        </div>
+        <div class="cta-meta"><a href="../app/">Try the live preview</a><a href="https://youtu.be/xgNLRF_CWqw" rel="noopener">Watch the video</a><a href="../#trust">Before you install</a><a data-win-link data-place="guide" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Get the Windows version</a></div>
+      </aside>
+      <p class="disclaimer">Claude Switcher is an unofficial tool. It is not made by or affiliated with Anthropic. “Claude” is a trademark of Anthropic.</p>
+  </main>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

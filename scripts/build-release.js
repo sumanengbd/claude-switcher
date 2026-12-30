@@ -53,6 +53,9 @@ if (setupPath) {
 }
 fs.copyFileSync(path.join(releaseDir, 'version.json'), path.join(uploadDir, 'version.json'));
 
+// Keep the live preview on the website in step with the app.
+require('./build-demo').buildDemo();
+
 console.log(`\nRelease ready in dist/${version}/`);
 if (setupPath) console.log(`Setup: ${setupPath}`);
 else console.warn('Setup exe not found — check dist output names.');
