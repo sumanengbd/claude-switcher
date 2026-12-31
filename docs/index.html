@@ -40,7 +40,7 @@
   <link rel="icon" href="assets/favicon.png" />
   <script>document.documentElement.classList.add('js');</script>
   <link rel="apple-touch-icon" href="assets/icon.png" />
-  <link rel="stylesheet" href="assets/site.css" />
+  <link rel="stylesheet" href="assets/site.css?v=desk1" />
 </head>
 <body>
   <div class="loader" id="loader" aria-hidden="true">
@@ -107,9 +107,35 @@
 
         <!-- The app's real interface with sample accounts: app/ is made by scripts/build-demo.js -->
         <div class="hero-demo load-in" style="--d:4">
-          <!-- A laptop: the lid opens, the desktop lights up, then the app opens on it. Phones show the app alone. -->
+          <!-- A laptop: it lands on the desk, the lid opens, the desktop lights up, then the app opens on it. -->
+          <div class="stage" id="stage">
+          <!-- The desk scene: daylight on the wall, a passing shadow, and the laptop lands on the desk. -->
+          <div class="scene" aria-hidden="true">
+            <div class="sc-wall"><i class="sc-sun"></i>
+              <svg class="sc-person" viewBox="0 0 300 420"><path d="M150 22c31 0 50 24 50 56 0 27-10 46-24 57v22c42 9 78 22 90 58 12 38 18 120 20 205H14c2-85 8-167 20-205 12-36 48-49 90-58v-22c-14-11-24-30-24-57 0-32 19-56 50-56z"/></svg>
+            </div>
+            <div class="sc-desk"></div>
+            <img class="sc-tree-shadow" src="assets/plant.svg" alt="" width="780" height="860" />
+            <div class="sc-plant">
+              <svg class="sc-pot" viewBox="0 0 200 150">
+                <defs>
+                  <linearGradient id="potA"><stop stop-color="#fffdf8"/><stop offset=".35" stop-color="#f1ebe1"/><stop offset=".75" stop-color="#cfc4b4"/><stop offset="1" stop-color="#a99c8a"/></linearGradient>
+                  <linearGradient id="potB" x2="0" y2="1"><stop stop-color="#2b1a10" stop-opacity=".28"/><stop offset=".22" stop-color="#2b1a10" stop-opacity="0"/><stop offset=".8" stop-color="#2b1a10" stop-opacity="0"/><stop offset="1" stop-color="#2b1a10" stop-opacity=".22"/></linearGradient>
+                  <radialGradient id="potC"><stop stop-color="#2e1808" stop-opacity=".5"/><stop offset="1" stop-color="#2e1808" stop-opacity="0"/></radialGradient>
+                </defs>
+                <ellipse cx="116" cy="138" rx="84" ry="11" fill="url(#potC)"/>
+                <path fill="url(#potA)" d="M42 16c0 5 26 9 58 9s58-4 58-9c-1 44-6 82-14 112-2 8-20 13-44 13s-42-5-44-13C48 98 43 60 42 16z"/><path fill="url(#potB)" d="M42 16c0 5 26 9 58 9s58-4 58-9c-1 44-6 82-14 112-2 8-20 13-44 13s-42-5-44-13C48 98 43 60 42 16z"/>
+                <ellipse cx="100" cy="16" rx="58" ry="9" fill="#e9e1d5"/><ellipse cx="100" cy="17" rx="53" ry="7" fill="#3a271a"/><path d="M52 19c12-6 26-3 38-5s30-2 58 4c-10 4-28 6-48 6s-40-2-48-5z" fill="#54392a"/>
+              </svg>
+              <img class="sc-leaves" src="assets/plant.svg" alt="" width="780" height="860" />
+            </div>
+            <svg class="sc-mug" viewBox="0 0 160 130"><defs><linearGradient id="mugA"><stop stop-color="#eb9474"/><stop offset=".3" stop-color="#dc7d5c"/><stop offset=".75" stop-color="#b9583a"/><stop offset="1" stop-color="#93432b"/></linearGradient></defs>
+              <ellipse cx="66" cy="118" rx="62" ry="9" fill="#3b2410" opacity=".22"/><path d="M104 46c34-6 40 42-4 44" fill="none" stroke="#a34d31" stroke-width="10"/><path fill="url(#mugA)" d="M20 28h88l-6 80c-1 8-7 12-14 12H40c-7 0-13-4-14-12z"/><ellipse cx="64" cy="28" rx="44" ry="8" fill="#f0a585"/><ellipse cx="64" cy="29" rx="37" ry="5.5" fill="#4a2c1b"/>
+            </svg>
+            <canvas class="sc-steam" id="steam" width="70" height="120"></canvas>
+          </div>
           <div class="laptop" id="laptop">
-            <div class="lap-deck" aria-hidden="true"><i class="lap-keys"></i><i class="lap-pad"></i><i class="lap-lip"></i></div>
+            <div class="lap-deck" aria-hidden="true"><i class="lap-keys"></i><i class="lap-pad"></i></div>
             <div class="lap-lid">
               <div class="lap-front">
                 <div class="lap-screen" id="lapScreen">
@@ -123,16 +149,20 @@
                     </span>
                     <span class="tb-clock" id="tbClock" aria-hidden="true"></span>
                   </div>
+                  <div class="lap-note" id="lapNote" aria-hidden="true"><img src="assets/favicon.png" alt="" width="32" height="32" /><div><b>Claude Switcher</b><span id="lapNoteText"></span></div></div>
                   <svg class="lap-cursor" id="lapCursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17l4.4-4.2 2.9 6.4 2.8-1.3-2.9-6.2h6.1z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>
                 </div>
               </div>
               <div class="lap-back" aria-hidden="true"><img src="assets/favicon.png" alt="" width="32" height="32" /></div>
             </div>
           </div>
-          <div class="demo-cap" id="demoCap" role="status"><b>Live preview</b><span>Sample accounts. Try it: click <strong>Switch to Personal</strong>.</span></div>
+          <div class="demo-foot" role="status">
+          <div class="demo-cap" id="demoCap"><b>Live preview</b><span>Sample accounts. Click the app to try it yourself.</span><a class="full-link" href="app/">Open it full size</a></div>
           <div class="demo-done" id="demoDone" hidden>
             <p><b>That’s a switch.</b> No sign-out, no password.</p>
             <a class="btn primary small" data-cta="demo" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="cta-label">Download for Windows</span></a>
+          </div>
+          </div>
           </div>
         </div>
     </div>
@@ -774,11 +804,12 @@
 
       /* ---------- live app previews ---------- */
       let demoUsed = false;
+      const FULL_LINK = '<a class="full-link" href="app/">Open it full size</a>';
       const views = [...document.querySelectorAll('.appview')];
       const fit = (view) => {
         const frame = view.querySelector('iframe');
         if (!frame) return;
-        const w = window.matchMedia('(max-width: 680px)').matches ? 440 : 1120; // the app's window width; phones get its narrow layout
+        const w = window.matchMedia('(max-width: 680px)').matches ? 560 : 1120; // the app's window width; phones get its narrow layout
         const scale = view.clientWidth / w;
         frame.style.width = `${w}px`;
         frame.style.height = `${view.clientHeight / scale}px`;
@@ -797,15 +828,78 @@
 
       /* ---------- the laptop: lid, desktop, then the app opens ---------- */
       const laptop = $('laptop'), appWin = laptop.querySelector('.appview');
-      const onLaptop = () => window.matchMedia('(min-width: 681px)').matches;
+      if (window.matchMedia('(max-width: 680px)').matches) laptop.classList.add('win-max'); // phones: use the whole screen
       const pause = (ms) => new Promise((r) => setTimeout(r, ms));
       const appWindow = (what) => {
-        if (!onLaptop()) return;
         if (what === 'max') laptop.classList.toggle('win-max');
         else laptop.classList.toggle('win-open', what === 'open');
         appWin.inert = !laptop.classList.contains('win-open');
+        syncTour();
       };
-      $('tbApp').addEventListener('click', () => appWindow(laptop.classList.contains('win-open') ? 'min' : 'open'));
+      // The app plays by itself while the laptop is on screen, until the visitor takes over (docs/app/mock.js).
+      let lapInView = false;
+      const syncTour = (say) => {
+        const f = frameOf(appWin);
+        if (f) f.postMessage({ csTour: say || (lapInView && laptop.classList.contains('win-open') ? 'play' : 'pause') }, location.origin);
+      };
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((e) => { lapInView = e[e.length - 1].isIntersecting; syncTour(); }, { threshold: 0.3 }).observe($('lapScreen'));
+        // Steam only moves while the desk is on screen.
+        new IntersectionObserver((e) => $('stage').classList.toggle('playing', e[e.length - 1].isIntersecting)).observe($('stage'));
+      }
+      // Steam over the coffee: thin veils of drifting noise that rise, bend, spread and dissolve.
+      const steam = () => {
+        const cv = $('steam'), g = cv.getContext && cv.getContext('2d');
+        if (!g || reduced) return;
+        const W = cv.width, H = cv.height, img = g.createImageData(W, H), px = img.data, stage = $('stage');
+        const rnd = new Float32Array(65536).map(() => Math.random());
+        const noise = (x, y) => {
+          const xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b);
+          const at = (i, j) => rnd[(i & 255) + ((j & 255) << 8)];
+          const p = at(xi, yi), q = at(xi, yi + 1);
+          const top = p + (at(xi + 1, yi) - p) * s;
+          return top + (q + (at(xi + 1, yi + 1) - q) * s - top) * t;
+        };
+        const ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+        const draw = (t) => {
+          for (let y = 0; y < H; y++) {
+            const v = 1 - y / H, rise = v * 2.6 - t * 0.55;
+            const bend = (noise(rise * 0.7, 9) - 0.5) * 1.1 * v + (noise(rise * 1.9, 40) - 0.5) * 0.35 * v;
+            const wide = 0.3 + 0.42 * v, fade = ease(0, 0.1, v) * (1 - ease(0.35, 0.97, v)) * (0.55 + 0.45 * noise(rise * 0.9, 77));
+            for (let x = 0; x < W; x++) {
+              const k = ((x / W) * 2 - 1 - bend) / wide, body = Math.exp(-k * k * 2.6), i = (y * W + x) * 4;
+              let d = 0;
+              if (body > 0.02) {
+                const wx = noise(k * 1.3 + 20, rise * 1.4) - 0.5, wy = noise(k * 1.3 + 60, rise * 1.4 + 30) - 0.5;
+                const n = noise(k * 1.5 + wx * 2.6 + 100, rise * 0.7 + wy * 1.1), f = noise(k * 3.2 + wx * 3.4 + 150, rise * 1.25 + wy * 1.5);
+                const veil = 1 - Math.abs(2 * n - 1), thread = 1 - Math.abs(2 * f - 1);
+                d = body * fade * (0.2 * n + 0.62 * veil ** 4 + 0.3 * veil * thread ** 3);
+              }
+              // Thin steam is slightly grey so it shows on the bright wall; dense steam is white.
+              const w = ease(0.04, 0.3, d);
+              px[i] = 196 + 59 * w; px[i + 1] = 186 + 69 * w; px[i + 2] = 178 + 77 * w; px[i + 3] = Math.min(1, d * 1.25) * 255;
+            }
+          }
+          g.putImageData(img, 0, 0);
+        };
+        let last = 0;
+        const loop = (now) => {
+          requestAnimationFrame(loop);
+          if (now - last < 32 || !stage.classList.contains('playing') || !stage.classList.contains('served') || !cv.offsetWidth) return;
+          last = now;
+          draw(now / 1000);
+        };
+        requestAnimationFrame(loop);
+      };
+      steam();
+      let noteTimer = 0;
+      const showNote = (text) => {
+        $('lapNoteText').textContent = text;
+        $('lapNote').classList.add('on');
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => $('lapNote').classList.remove('on'), 5000);
+      };
+      $('tbApp').addEventListener('click', () => { syncTour('end'); appWindow(laptop.classList.contains('win-open') ? 'min' : 'open'); });
       const tick = () => {
         const d = new Date();
         $('tbClock').innerHTML = `${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}<br>${d.toLocaleDateString()}`;
@@ -832,16 +926,72 @@
         cur.animate([{ transform: at(x, y), opacity: 1 }, { transform: at(x, y), opacity: 1, offset: 0.6 }, { transform: at(x, y), opacity: 0 }], { duration: 700 });
       };
       const openLaptop = async () => {
-        if (reduced || !onLaptop()) { laptop.classList.add('lid-open', 'lit', 'settled', 'win-open'); return; }
+        const stage = $('stage');
+        if (reduced || !laptop.animate) { stage.classList.add('potted', 'landed', 'served'); laptop.classList.add('lid-open', 'lit', 'settled', 'win-open'); return; }
         appWin.inert = true;
-        await pause(450);
+        await pause(350);
+        // Show the arrival: the camera starts low enough to see the desk. If that is not enough (phones), wait for the visitor to scroll to it.
+        const desk = stage.querySelector('.sc-desk'), u = laptop.offsetWidth / 100;
+        const below = () => desk.getBoundingClientRect().bottom + 8 - innerHeight;
+        const low = () => Math.min(Math.max(0, below()), u * 42);
+        if (below() - low() > desk.offsetHeight * 0.5 && 'IntersectionObserver' in window) {
+          await new Promise((done) => {
+            const eye = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { eye.disconnect(); done(); } }, { rootMargin: '0px 0px 60px' });
+            eye.observe(desk);
+          });
+        }
+        const shift = low();
+        const rise = shift && stage.animate([{ translate: `0 ${-shift}px` }, { translate: '0 0' }], { duration: 1000, easing: 'ease-in-out' });
+        if (rise) rise.pause(); // stays low until everything is on the desk
+        // Things arrive one by one, so nothing passes over anything else: the plant from the left, the laptop from the right, then the coffee.
+        const smooth = 'cubic-bezier(.22, .7, .2, 1)';
+        const camera = stage.animate([{ transform: 'scale(.9)' }, { transform: 'none' }], { duration: 3900, easing: 'cubic-bezier(.3, .1, .2, 1)', fill: 'backwards' });
+        const place = (el, from) => el.animate([
+          { transform: `translate(${from}px, ${-u * 6}px)`, opacity: 0, easing: smooth },
+          { transform: `translate(0, ${-u * 3}px)`, opacity: 1, offset: 0.72, easing: 'ease-in' },
+          { transform: 'none', opacity: 1 }
+        ], { duration: 850 }).finished.catch(() => {});
+        const leaves = stage.querySelector('.sc-leaves');
+        await Promise.race([leaves.decode ? leaves.decode().catch(() => {}) : 0, pause(800)]);
+        stage.classList.add('potted');
+        await place(stage.querySelector('.sc-plant'), -u * 30);
+        await pause(100);
+        const far = innerWidth / 2 + laptop.offsetWidth * 0.6;
+        stage.querySelector('.sc-person').animate([
+          { transform: `translateX(${far}px)`, opacity: 0, easing: smooth },
+          { transform: `translateX(${u * 12}px)`, opacity: 1, offset: 0.55, easing: 'ease-in-out' },
+          { transform: `translateX(${u * 6}px)`, opacity: 1, offset: 0.65, easing: 'ease-in' },
+          { transform: `translateX(${far}px)`, opacity: 0 }
+        ], { duration: 3000 });
+        const arrive = laptop.animate([
+          { transform: `translate(${far}px, ${-u * 11}px) rotate(3deg)`, easing: smooth },
+          { transform: `translate(${u * 3}px, ${-u * 7}px) rotate(1.2deg)`, offset: 0.76, easing: 'ease-in' },
+          { transform: `translate(0, 0) rotate(0)` }
+        ], { duration: 1900 });
+        stage.classList.add('landed');
+        await arrive.finished.catch(() => {});
+        stage.classList.add('down');
+        const mug = stage.querySelector('.sc-mug');
+        if (mug.getClientRects().length) { // phones have no room for it
+          await pause(150);
+          stage.classList.add('served');
+          await place(mug, u * 26);
+        }
+        if (rise) rise.play();
+        // Nothing else moves while the lid turns, so it stays smooth on slower computers.
+        await Promise.all([pause(150), camera.finished.catch(() => {}), rise && rise.finished.catch(() => {})]);
+        // The lid turns in two parts. At -87.5 degrees it is seen exactly from its edge, so swapping the back for the screen there cannot be seen.
+        const lid = laptop.querySelector('.lap-lid'), edge = 'rotateX(-87.5deg)';
+        const back = lid.animate([{ transform: 'rotateX(-98.2deg)' }, { transform: edge }], { duration: 260, easing: 'cubic-bezier(.5, 0, .8, .6)', fill: 'forwards' });
+        await back.finished.catch(() => {});
         laptop.classList.add('lid-open');
-        const turning = laptop.querySelector('.lap-lid').getAnimations ? laptop.querySelector('.lap-lid').getAnimations() : [];
-        await pause(1000);
+        const front = lid.animate([{ transform: edge }, { transform: 'rotateX(0deg)' }], { duration: 1400, easing: 'cubic-bezier(.25, .4, .2, 1)' });
+        back.cancel();
+        await front.finished.catch(() => {});
+        laptop.classList.add('settled');
+        await pause(120);
         laptop.classList.add('lit');
-        await Promise.all([pause(750), ...turning.map((a) => a.finished.catch(() => {}))]); // slow computers may need longer
-        await pause(80);
-        laptop.classList.add('settled'); // flat again, so the screen is sharp and easy to click
+        await pause(600);
         // On short screens give people a moment to scroll; then open the app anyway, without the mouse pointer.
         const seen = await Promise.race([lapSeen.then(() => true), pause(1500)]);
         await pause(200);
@@ -858,9 +1008,14 @@
         if (!view) return;
         if (e.data.csReady) view.classList.add('ready');
         if (e.data.csWin) appWindow(e.data.csWin);
+        if (e.data.csNote) showNote(e.data.csNote);
+        if (e.data.csTourEnd) {
+          $('lapNote').classList.remove('on');
+          $('demoCap').innerHTML = `<b>Your turn</b><span>Click <strong>Switch</strong> on any account, or open any page.</span>${FULL_LINK}`;
+        }
         if (e.data.csUsed && !demoUsed) { demoUsed = true; CS.track('demo_start'); }
         if (e.data.csSwitched && $('demoDone').hidden) {
-          $('demoCap').innerHTML = `<b>You switched accounts</b><span>Click anything else you like.</span>`;
+          $('demoCap').hidden = true;
           $('demoDone').hidden = false;
           CS.track('demo_switch');
         }
@@ -965,7 +1120,7 @@
         vAccts[vIdx].querySelector('small').textContent = 'Running';
       }, 2200);
 
-      /* ---------- full-page motion: tilt, magnetic buttons, parallax, back to top ---------- */
+      /* ---------- full-page motion: tilt, magnetic buttons, back to top ---------- */
       const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
       if (!reduced && fine) {
         document.querySelectorAll('.tile, .tl-card, .side-card, .ask').forEach((card) => {
@@ -986,13 +1141,11 @@
           b.addEventListener('pointerleave', () => { b.style.transform = ''; });
         });
       }
-      const heroDemo = document.querySelector('.hero-demo');
       const toTop = $('toTop');
       let mTick = false;
       const onMotionScroll = () => {
         mTick = false;
         const y = window.scrollY, max = document.documentElement.scrollHeight - innerHeight;
-        if (!reduced && heroDemo && y < innerHeight * 1.2) heroDemo.style.translate = `0 ${(y * -0.06).toFixed(1)}px`;
         toTop.classList.toggle('show', y > innerHeight * 0.9);
         toTop.style.setProperty('--p', max > 0 ? Math.min(1, y / max).toFixed(3) : 0);
       };

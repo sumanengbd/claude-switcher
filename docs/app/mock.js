@@ -51,8 +51,8 @@
     account('side-project', 'Side project', '#f59e0b', 'pro', 4, 9, 2.2, 110, { Spare: true, PlanCost: 20, Notes: 'Weekend ideas', UsageHistory: curve(12, 8, 3, 0, 0, 2, 3, 4) })
   ];
   let settings = {
-    version: 1, startWithWindows: true, startMinimizedToTray: false, autoSwitchEnabled: true, autoSwitchThreshold: 90,
-    autoSwitchNotify: true, autoSwitchOnlyWhenStopped: true, autoSwitchSevenDayThreshold: 95, autoSwitchStrategy: 'most-room',
+    version: 1, startWithWindows: true, startMinimizedToTray: false, autoSwitchEnabled: true, autoSwitchThreshold: 100,
+    autoSwitchNotify: true, autoSwitchOnlyWhenStopped: false, autoSwitchSevenDayThreshold: 95, autoSwitchStrategy: 'most-room',
     backInAlertEnabled: true, forecastAlertEnabled: true, forecastAlertMinutes: 30, expiryAlertEnabled: true, telemetryEnabled: false,
     currencySymbol: '$', projectRules: [{ pattern: 'C:\\clients\\*', profile: 'client' }], usageAlertEnabled: true, usageAlertThreshold: 85,
     hotkeysEnabled: true, profileOrder: [], pinnedProfiles: [], wizardCompleted: true, lastBackupAt: iso(start - 2 * HOUR),
@@ -285,7 +285,7 @@
       await unlock(next, 'Switch to');
       await wait(1100);
       accounts.forEach((a) => { a.Active = a === next; a.Status = a === next ? 'Running' : 'Stopped'; });
-      if (parent !== window) parent.postMessage({ csSwitched: true }, location.origin); // the website offers the download now
+      if (!touring) tell({ csSwitched: true }); // the website offers the download now
       return { ok: true };
     },
     stop: async () => { await wait(500); accounts.forEach((a) => { a.Status = 'Stopped'; }); return { ok: true }; },
@@ -392,9 +392,10 @@
   };
 
   /* ---------- desktop bridge ---------- */
+  let refresh = () => {}, touring = false;
   let cliInstalled = false;
   window.claudeSwitcher = {
-    isDesktop: true, platform: 'win32', getVersion: async () => VERSION,
+    isDesktop: true, platform: 'win32', onRefresh: (fn) => { refresh = fn; }, getVersion: async () => VERSION,
     minimize: () => tell({ csWin: 'min' }), maximize: () => tell({ csWin: 'max' }), close: () => tell({ csWin: 'min' }),
     checkUpdate: async () => { await wait(600); return { ok: true, updateAvailable: false, currentVersion: VERSION }; },
     openCliInFolder: async (name) => {
@@ -446,6 +447,7 @@
   window.addEventListener('message', (e) => {
     if (e.origin === location.origin && e.data && e.data.csPage) go(e.data.csPage);
   });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tell = (msg) => { if (parent !== window) parent.postMessage(msg, location.origin); };
   document.addEventListener('click', (e) => { if (e.isTrusted) tell({ csUsed: true }); });
   window.addEventListener('load', async () => {
@@ -454,8 +456,8 @@
     await wait(250);
     if (page) go(page);
     tell({ csReady: true });
-    // One hint, once: a ring around the button to try first.
-    if (!page) {
+    // One hint, once: a ring around the button to try first. Not on the website's laptop, where the tour below plays.
+    if (!page && (parent === window || calm)) {
       const first = '.cs-hint .row-btn[aria-label="Switch to Personal"]';
       const css = document.createElement('style');
       css.textContent = `@keyframes cs-hint{from{box-shadow:0 0 0 0 rgba(217,119,87,.65)}to{box-shadow:0 0 0 14px rgba(217,119,87,0)}}${first}{outline:2px solid #d97757;outline-offset:2px;animation:cs-hint 1.4s ease-out 2}@media (prefers-reduced-motion:reduce){${first}{animation:none}}`;
@@ -463,5 +465,173 @@
       document.body.classList.add('cs-hint');
       document.addEventListener('click', () => document.body.classList.remove('cs-hint'), { once: true });
     }
+  });
+
+  /* ---------- the tour: the app plays by itself on the website's laptop ----------
+     The website says when the laptop is on screen. Moving the mouse or scrolling over the app
+     pauses the tour for a moment; a click, a tap or a key ends it for good. */
+  const STOP = {};
+  let ended = calm, playing = false, quietUntil = 0, cursor = null;
+  const resting = () => !playing || document.hidden || Date.now() < quietUntil;
+  const hold = async (ms) => {
+    let left = ms, last = performance.now();
+    while (left > 0 || resting()) {
+      if (ended) throw STOP;
+      if (cursor) cursor.style.opacity = resting() ? 0 : 1;
+      await wait(40);
+      const now = performance.now();
+      if (!resting()) left -= now - last;
+      last = now;
+    }
+    if (ended) throw STOP;
+  };
+  const main = () => document.querySelector('.app-main');
+  const slide = (top) => main().scrollTo({ top, behavior: 'smooth' });
+  /** Moves the pointer to an element and clicks it. */
+  const press = async (find) => {
+    await hold(0);
+    const area = main();
+    let t = find();
+    if (!t) return;
+    if (area.contains(t)) {
+      const a = area.getBoundingClientRect(), b = t.getBoundingClientRect();
+      if (b.top < a.top + 8 || b.bottom > a.bottom - 8) { slide(area.scrollTop + b.top - a.top - a.height / 2); await hold(600); }
+    }
+    t = find();
+    if (!t) return;
+    const b = t.getBoundingClientRect();
+    cursor.style.transform = `translate(${b.left + Math.min(b.width * 0.6, b.width - 6)}px, ${b.top + b.height * 0.55}px)`;
+    await hold(850);
+    cursor.classList.add('down');
+    await hold(150);
+    cursor.classList.remove('down');
+    t = find();
+    if (t) t.click();
+  };
+  const nav = (page) => press(() => document.getElementById(NAV[page]));
+  const type = async (id, text) => {
+    const box = document.getElementById(id);
+    for (let i = 1; i <= text.length; i++) {
+      box.value = text.slice(0, i);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      await hold(110);
+    }
+  };
+  const useUp = (a, value) => {
+    a.Usage.fiveHour = value;
+    a.UsageHistory = [...a.UsageHistory.slice(-11), { at: iso(Date.now()), fiveHour: value }];
+    a.Forecast = value >= 60 && value < 100 ? { minutesToFull: Math.max(1, Math.round((100 - value) * 1.8)), ratePerHour: 33, resetsFirst: false } : null;
+  };
+  const makeActive = (a) => accounts.forEach((x) => { x.Active = x === a; x.Status = x === a ? 'Running' : 'Stopped'; });
+
+  async function tour() {
+    const work = find('work'), personal = find('personal');
+    for (;;) {
+      // Work fills up while you use it…
+      const step = work.Usage.fiveHour > 50 ? 1 : 4;
+      while (work.Usage.fiveHour < 100) {
+        useUp(work, Math.min(100, work.Usage.fiveHour + (work.Usage.fiveHour >= 84 ? 1 : step)));
+        refresh();
+        await hold(330);
+      }
+      await hold(1100);
+      // …and auto-switch moves on, with the message the app sends.
+      makeActive(personal);
+      refresh();
+      tell({ csNote: `Work hit 100%. Switched to Personal — 5h ${personal.Usage.fiveHour}% · 7d ${personal.Usage.sevenDay}%.` });
+      await hold(1800);
+      for (let i = 0; i < 6; i++) { useUp(personal, personal.Usage.fiveHour + 1); refresh(); await hold(420); }
+
+      await nav('sessions');
+      await hold(1500);
+      await type('sessionSearch', 'checkout');
+      await hold(1900);
+      document.getElementById('sessionSearch').value = '';
+      document.getElementById('sessionSearch').dispatchEvent(new Event('input', { bubbles: true }));
+
+      await nav('report');
+      await hold(2200);
+      slide(main().clientHeight * 0.7);
+      await hold(2600);
+
+      await nav('backups');
+      await hold(2200);
+
+      await nav('settings');
+      await hold(1100);
+      await press(() => document.querySelector('#settingsNav [data-goto="auto"]'));
+      await hold(2200);
+      await press(() => document.querySelector('#settingsNav [data-goto="schedule"]'));
+      await hold(2000);
+
+      // Work has reset: switch back with one click, then start again.
+      useUp(work, 0);
+      work.Usage.fiveHourResetsAt = iso(Date.now() + 5 * HOUR);
+      useUp(personal, 12);
+      await nav('accounts');
+      refresh();
+      await hold(1500);
+      await press(() => document.querySelector('.row-btn[aria-label="Switch to Work"]'));
+      await hold(3200);
+      slide(0);
+      await hold(900);
+    }
+  }
+
+  const startTour = async () => {
+    touring = true;
+    const css = document.createElement('style');
+    css.textContent = `.tour-cursor{position:fixed;left:0;top:0;z-index:10000;width:28px;height:28px;pointer-events:none;opacity:0;transform:translate(62vw,58vh);transition:transform .8s cubic-bezier(.45,.05,.25,1),opacity .25s}
+.tour-cursor svg{display:block;width:100%;height:100%;transition:transform .12s;transform-origin:20% 10%}.tour-cursor.down svg{transform:scale(.8)}
+.tour-cursor::before{content:"";position:absolute;left:-12px;top:-14px;width:36px;height:36px;border-radius:50%;background:rgba(217,119,87,.45);transform:scale(0);opacity:0;transition:transform .3s,opacity .3s}.tour-cursor.down::before{transform:scale(1);opacity:1;transition:none}`;
+    document.head.append(css);
+    cursor = el('div', 'tour-cursor');
+    cursor.setAttribute('aria-hidden', 'true');
+    cursor.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 2.5v17l4.4-4.2 2.9 6.4 2.8-1.3-2.9-6.2h6.1z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+    document.body.append(cursor);
+    // While it plays, the app must not take the keyboard from the website or scroll the website.
+    const proto = HTMLElement.prototype, focus = proto.focus, reveal = Element.prototype.scrollIntoView;
+    proto.focus = function (o) { if (ended) focus.call(this, o); };
+    Element.prototype.scrollIntoView = function (o) { if (ended) reveal.call(this, o); };
+    try {
+      await hold(900);
+      // First make the window fill the laptop's screen, the way most people would.
+      const frame = window.frameElement;
+      if (frame && !frame.closest('.win-max')) { await press(() => document.getElementById('btnMax')); await hold(900); }
+      await tour();
+    } catch (err) { if (err !== STOP) console.warn('tour', err); }
+    ended = true;
+    touring = false;
+    proto.focus = focus;
+    Element.prototype.scrollIntoView = reveal;
+    cursor.remove();
+    css.remove();
+  };
+  const endTour = () => {
+    if (ended) return;
+    ended = true;
+    touring = false;
+    if (cursor) cursor.style.display = 'none';
+    tell({ csTourEnd: true });
+  };
+  let mouseAt = '';
+  const rest = (e) => {
+    if (!e.isTrusted) return;
+    if (e.type === 'mousemove') { // browsers also send this when the page moves under a still mouse
+      const at = `${e.clientX},${e.clientY}`, moved = mouseAt && mouseAt !== at;
+      mouseAt = at;
+      if (!moved) return;
+    }
+    quietUntil = Date.now() + 3000;
+  };
+  for (const t of ['mousemove', 'wheel', 'touchstart', 'touchmove']) document.addEventListener(t, rest, { capture: true, passive: true });
+  // A finger may only be scrolling the website, so on touch screens a tap (click) ends it.
+  document.addEventListener('pointerdown', (e) => { if (e.isTrusted && e.pointerType !== 'touch') endTour(); }, true);
+  for (const t of ['click', 'keydown']) document.addEventListener(t, (e) => { if (e.isTrusted) endTour(); }, true);
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || !e.data.csTour || ended) return;
+    if (e.data.csTour === 'end') { endTour(); return; }
+    playing = e.data.csTour === 'play';
+    if (playing && !cursor) startTour();
   });
 })();

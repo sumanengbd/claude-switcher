@@ -12,6 +12,8 @@ const to = path.join(root, 'docs', 'app');
 
 function buildDemo() {
   const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  // mock.js also changes between releases, so its address follows its contents. Line endings differ between computers.
+  const mockId = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(root, 'docs/app/mock.js'), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);
   fs.mkdirSync(to, { recursive: true });
   for (const f of ['app.js', 'format.js', 'styles.css', 'favicon.png', 'about-icon.png']) {
     fs.copyFileSync(path.join(from, f), path.join(to, f));
@@ -23,7 +25,7 @@ function buildDemo() {
   };
   put('<html ', `<html data-version="${version}" `);
   put('</head>', '  <meta name="robots" content="noindex" />\n</head>');
-  put('<script src="format.js">', `<script src="mock.js?v=${version}"></script>\n  <script src="format.js?v=${version}">`);
+  put('<script src="format.js">', `<script src="mock.js?v=${version}-${mockId}"></script>\n  <script src="format.js?v=${version}">`);
   put('<script src="app.js">', `<script src="app.js?v=${version}">`);
   put('<link rel="stylesheet" href="styles.css" />', `<link rel="stylesheet" href="styles.css?v=${version}" />\n  <link rel="stylesheet" href="phone.css?v=${version}" />`);
   fs.writeFileSync(path.join(to, 'index.html'), html);
