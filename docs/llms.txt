@@ -1,27 +1,27 @@
 # Claude Switcher
 
-> Free, unofficial Windows app for switching between multiple Claude accounts in Claude Desktop and Claude Code without signing out. Not made by or affiliated with Anthropic.
+> Free, unofficial Windows and Mac app for switching between multiple Claude accounts in Claude Desktop and Claude Code without signing out. Not made by or affiliated with Anthropic.
 
-- Platforms: Windows 10 and 11 (64-bit), available now. macOS is coming soon and can't be downloaded yet.
+- Platforms: Windows 10 and 11 (64-bit), and macOS 11 or later (separate files for Apple Silicon and Intel).
 - Price: free. The source code is public on GitHub.
 - Needs: Claude Desktop, signed in once. Claude Code is optional.
-- The installer is not code-signed yet, so Windows SmartScreen may show a warning.
+- The installer is not code-signed yet, so Windows SmartScreen may show a warning. On a Mac, the first launch needs System Settings → Privacy & Security → Open Anyway.
 - Sign-ins stay on the user's computer. The app sends anonymous usage stats that can be turned off in Settings.
 - It does not raise or remove Claude's usage limits. Each account keeps its own plan's limits.
 
 ## Main pages
 
 - [Website](https://sumanengbd.github.io/claude-switcher/): features, live preview, download, FAQ
-- [Latest release](https://github.com/sumanengbd/claude-switcher/releases/latest): always the newest Windows installer, with release notes
+- [Latest release](https://github.com/sumanengbd/claude-switcher/releases/latest): always the newest Windows and Mac downloads, with release notes
 - [Source code](https://github.com/sumanengbd/claude-switcher)
 
 ## Guides
 
 - [Feature guides](https://sumanengbd.github.io/claude-switcher/guides/): auto-switch at a limit, 5-hour and 7-day timers, startup and tray usage, automatic backup, folder rules, claude code per account, second pc, quick switch hotkey
 - [How to use multiple Claude accounts on one PC](https://sumanengbd.github.io/claude-switcher/guides/multiple-claude-accounts-one-pc.html): Claude Desktop keeps one account signed in at a time. Here is how to use two or more on the same Windows PC, by hand or with a free app.
-- [How to use multiple Claude Code logins on one computer](https://sumanengbd.github.io/claude-switcher/guides/multiple-claude-code-logins.html): Give each Claude Code account its own config folder so you don’t have to run /login again. Manual setup with CLAUDE_CONFIG_DIR, or a free Windows app.
+- [How to use multiple Claude Code logins on one computer](https://sumanengbd.github.io/claude-switcher/guides/multiple-claude-code-logins.html): Give each Claude Code account its own config folder so you don’t have to run /login again. Manual setup with CLAUDE_CONFIG_DIR, or a free app.
 - [How to switch Claude accounts without signing out](https://sumanengbd.github.io/claude-switcher/guides/switch-claude-accounts-without-signing-out.html): Claude Desktop asks you to sign in again each time you change accounts. Keep each sign-in in its own profile and switch with one click instead.
 - [Claude usage limit reached? See your options](https://sumanengbd.github.io/claude-switcher/guides/claude-usage-limit-switch-account.html): What to do when you reach Claude’s 5-hour or 7-day limit: wait for the reset, use less, change your plan, or move to another account you already have.
 - [Keep work, personal and client Claude accounts separate](https://sumanengbd.github.io/claude-switcher/guides/work-personal-client-claude-accounts.html): Simple ways to stop mixing work, personal and client Claude accounts on one PC, with names, colours, locks, folder rules and schedules.
-- [Use different Claude Code settings for each account](https://sumanengbd.github.io/claude-switcher/guides/claude-code-settings-per-account.html): Set a different model, start folder and environment variables for each Claude Code account, by hand with separate config folders or in a free Windows app.
+- [Use different Claude Code settings for each account](https://sumanengbd.github.io/claude-switcher/guides/claude-code-settings-per-account.html): Set a different model, start folder and environment variables for each Claude Code account, by hand with separate config folders or in a free app.
 - [Back up and restore Claude account profiles](https://sumanengbd.github.io/claude-switcher/guides/backup-restore-claude-profiles.html): What is saved in a Claude Desktop profile, how to copy it by hand on Windows, and how to make automatic backups you can restore.

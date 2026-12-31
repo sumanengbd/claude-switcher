@@ -9,7 +9,7 @@ const path = require('path');
 const DOCS = path.join(__dirname, '..', 'docs');
 const SITE = 'https://sumanengbd.github.io/claude-switcher/';
 const REPO = 'https://github.com/sumanengbd/claude-switcher';
-const UPDATED = '2026-12-30'; // change when the text changes
+const UPDATED = '2026-12-31'; // change when the text changes
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const icon = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -98,7 +98,7 @@ const PAGES = [
 <li><b>Use a second Windows user.</b> The accounts are fully separate, but so are your files and apps.</li>
 </ul>
 <h2>With Claude Switcher</h2>
-<p>Claude Switcher is a free Windows app that keeps every account in its own profile. You sign in to each one once.</p>
+<p>Claude Switcher is a free app for Windows and Mac that keeps every account in its own profile. You sign in to each one once.</p>
 ${STEPS}`,
     shot: ['accounts.jpg', 'Four sample accounts in Claude Switcher'],
     faq: [['Can two accounts be open in Claude Desktop at the same time?', 'Not with Claude Switcher. It changes which account Claude Desktop uses. For two at once, use Claude Desktop for one and a browser for the other.'],
@@ -106,7 +106,7 @@ ${STEPS}`,
       ['How many accounts can I add?', 'There is no set limit in the app. Shortcuts cover the first nine.']] },
   { slug: 'multiple-claude-code-logins', nav: 'Multiple Claude Code logins',
     title: 'How to use multiple Claude Code logins on one computer',
-    desc: 'Give each Claude Code account its own config folder so you don’t have to run /login again. Manual setup with CLAUDE_CONFIG_DIR, or a free Windows app.',
+    desc: 'Give each Claude Code account its own config folder so you don’t have to run /login again. Manual setup with CLAUDE_CONFIG_DIR, or a free app.',
     body: `<p class="lead">Claude Code keeps its sign-in in a config folder. Give each account its own folder and you can use both on one computer, without running <code>/login</code> each time.</p>
 <h2>By hand, with CLAUDE_CONFIG_DIR</h2>
 <p>In PowerShell, set the folder before you start Claude Code. Use a different folder for each account:</p>
@@ -181,7 +181,7 @@ ${RESPECT}`,
       ['Can I see how much each account was used?', 'Yes. The weekly report shows every account day by day, and you can save it as CSV or PDF.']] },
   { slug: 'claude-code-settings-per-account', nav: 'Claude Code settings per account',
     title: 'Use different Claude Code settings for each account',
-    desc: 'Set a different model, start folder and environment variables for each Claude Code account, by hand with separate config folders or in a free Windows app.',
+    desc: 'Set a different model, start folder and environment variables for each Claude Code account, by hand with separate config folders or in a free app.',
     body: `<p class="lead">Claude Code reads its settings from a config folder and from the project you’re in. To have different settings per account, give each account its own config folder.</p>
 <h2>By hand</h2>
 <ol>
@@ -228,13 +228,13 @@ const figure = (s) => (s ? `<figure class="shot"><img src="../assets/shots/${s[0
 
 const CTA = `<aside class="get" aria-labelledby="get-title">
         <h2 id="get-title">Get Claude Switcher</h2>
-        <p>Free for Windows 10 and 11. <span data-mac-soon>The macOS version is coming soon.</span></p>
+        <p>Free for Windows 10 and 11, and for macOS 11 or later.</p>
         <div class="cta">
           <a class="btn primary big two-line" data-cta="guide" href="${REPO}/releases/latest">${DOWN}<span class="dl-main"><span class="cta-label">Download for Windows</span><small class="cta-sub">Latest version · Free</small></span></a>
           <a class="btn big" data-cta-alt data-place="guide" href="#notify-mac" hidden>Notify me for Mac</a>
           <button class="btn big" type="button" data-share="page"><span>Copy link</span></button>
         </div>
-        <div class="cta-meta"><a href="../app/">Try the live preview</a><a href="https://youtu.be/xgNLRF_CWqw" rel="noopener">Watch the video</a><a href="../#trust">Before you install</a><a data-win-link data-place="guide" href="${REPO}/releases/latest" hidden>Get the Windows version</a></div>
+        <div class="cta-meta"><a href="../app/">Try the live preview</a><a href="https://youtu.be/xgNLRF_CWqw" rel="noopener">Watch the video</a><a href="../#trust">Before you install</a><a data-mac-other data-place="guide" href="${REPO}/releases/latest" hidden>Intel Mac version</a><a data-win-link data-place="guide" href="${REPO}/releases/latest" hidden>Get the Windows version</a></div>
       </aside>
       <p class="disclaimer">Claude Switcher is an unofficial tool. It is not made by or affiliated with Anthropic. “Claude” is a trademark of Anthropic.</p>`;
 
@@ -283,7 +283,7 @@ function page({ url, title, desc, main, schema }) {
 ${main}
       ${CTA}
   </main>
-  <script src="../assets/site.js"></script>
+  <script src="../assets/site.js?v=mac1"></script>
 </body>
 </html>
 `;
@@ -354,19 +354,19 @@ ${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${UPDATED}</lastmod></u
   fs.writeFileSync(path.join(DOCS, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
   fs.writeFileSync(path.join(DOCS, 'llms.txt'), `# Claude Switcher
 
-> Free, unofficial Windows app for switching between multiple Claude accounts in Claude Desktop and Claude Code without signing out. Not made by or affiliated with Anthropic.
+> Free, unofficial Windows and Mac app for switching between multiple Claude accounts in Claude Desktop and Claude Code without signing out. Not made by or affiliated with Anthropic.
 
-- Platforms: Windows 10 and 11 (64-bit), available now. macOS is coming soon and can't be downloaded yet.
+- Platforms: Windows 10 and 11 (64-bit), and macOS 11 or later (separate files for Apple Silicon and Intel).
 - Price: free. The source code is public on GitHub.
 - Needs: Claude Desktop, signed in once. Claude Code is optional.
-- The installer is not code-signed yet, so Windows SmartScreen may show a warning.
+- The installer is not code-signed yet, so Windows SmartScreen may show a warning. On a Mac, the first launch needs System Settings → Privacy & Security → Open Anyway.
 - Sign-ins stay on the user's computer. The app sends anonymous usage stats that can be turned off in Settings.
 - It does not raise or remove Claude's usage limits. Each account keeps its own plan's limits.
 
 ## Main pages
 
 - [Website](${SITE}): features, live preview, download, FAQ
-- [Latest release](${REPO}/releases/latest): always the newest Windows installer, with release notes
+- [Latest release](${REPO}/releases/latest): always the newest Windows and Mac downloads, with release notes
 - [Source code](${REPO})
 
 ## Guides

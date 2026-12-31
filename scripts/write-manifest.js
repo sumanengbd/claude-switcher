@@ -24,10 +24,14 @@ function repoSlug(pkg) {
 }
 
 /** Reads the built installers in dist/<version>/. Null when they are not on this computer. */
-function fileInfo(version, base) {
+function fileInfo(version, base, winOnly) {
   const out = {};
-  for (const [key, kind] of [['setup', 'Setup'], ['portable', 'Portable']]) {
-    const name = `Claude-Switcher-${kind}-${version}.exe`;
+  const names = { setup: `Claude-Switcher-Setup-${version}.exe`, portable: `Claude-Switcher-Portable-${version}.exe` };
+  if (!winOnly) {
+    names.arm64 = `Claude-Switcher-${version}-mac-arm64.dmg`;
+    names.x64 = `Claude-Switcher-${version}-mac-x64.dmg`;
+  }
+  for (const [key, name] of Object.entries(names)) {
     const local = path.join(root, 'dist', version, name);
     if (!fs.existsSync(local)) continue;
     const data = fs.readFileSync(local);
@@ -49,7 +53,7 @@ function buildManifest({ winOnly = false, notes = null } = {}) {
     downloads['darwin-x64'] = `${base}/Claude-Switcher-${version}-mac-x64.dmg`;
   }
   // Size and checksum of each file, for the website (older apps ignore this).
-  const files = fileInfo(version, base);
+  const files = fileInfo(version, base, winOnly);
   return {
     slug,
     manifest: {

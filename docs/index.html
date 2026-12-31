@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Claude Switcher: use multiple Claude accounts on one PC, free for Windows</title>
-  <meta name="description" content="Switch between Work, Personal and Client Claude accounts on one PC without signing out. Free for Windows. macOS coming soon." />
+  <title>Claude Switcher: use multiple Claude accounts on one computer, free for Windows and Mac</title>
+  <meta name="description" content="Switch between Work, Personal and Client Claude accounts on one computer without signing out. Free for Windows and Mac." />
   <link rel="canonical" href="https://sumanengbd.github.io/claude-switcher/" />
   <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
   <meta name="author" content="Suman Ali" />
   <meta property="og:site_name" content="Claude Switcher" />
   <meta property="og:title" content="Claude Switcher: every Claude account, one click away" />
-  <meta property="og:description" content="Switch between Work, Personal and Client Claude accounts on one PC without signing out. Free for Windows. macOS coming soon." />
+  <meta property="og:description" content="Switch between Work, Personal and Client Claude accounts on one computer without signing out. Free for Windows and Mac." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sumanengbd.github.io/claude-switcher/" />
   <meta property="og:image" content="https://sumanengbd.github.io/claude-switcher/assets/share.png" />
@@ -20,7 +20,7 @@
   <meta property="og:image:alt" content="Claude Switcher showing four sample Claude accounts with their usage" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Claude Switcher: every Claude account, one click away" />
-  <meta name="twitter:description" content="Switch between Work, Personal and Client Claude accounts on one PC without signing out. Free for Windows. macOS coming soon." />
+  <meta name="twitter:description" content="Switch between Work, Personal and Client Claude accounts on one computer without signing out. Free for Windows and Mac." />
   <meta name="twitter:image" content="https://sumanengbd.github.io/claude-switcher/assets/share.png" />
   <script type="application/ld+json">
   {
@@ -29,9 +29,9 @@
     "name": "Claude Switcher",
     "url": "https://sumanengbd.github.io/claude-switcher/",
     "image": "https://sumanengbd.github.io/claude-switcher/assets/icon.png",
-    "description": "Free, unofficial Windows app for switching between multiple Claude accounts in Claude Desktop and Claude Code without signing out. Not affiliated with Anthropic.",
+    "description": "Free, unofficial Windows and Mac app for switching between multiple Claude accounts in Claude Desktop and Claude Code without signing out. Not affiliated with Anthropic.",
     "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 10, Windows 11",
+    "operatingSystem": "Windows 10, Windows 11, macOS 11 or later",
     "downloadUrl": "https://github.com/sumanengbd/claude-switcher/releases/latest",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "author": { "@type": "Person", "name": "Suman Ali", "url": "https://github.com/sumanengbd" }
@@ -97,7 +97,8 @@
             </a>
           </div>
           <div class="cta-meta load-in" style="--d:3">
-            <span id="heroVersion">Windows available now · macOS coming soon</span>
+            <span id="heroVersion">For Windows and macOS</span>
+            <a data-mac-other data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Intel Mac version</a>
             <a data-win-link data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Get the Windows version</a>
             <a data-portable data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Portable version</a>
             <a href="#download">Other platforms</a>
@@ -383,7 +384,7 @@
             </div>
             <div class="dl-trust">
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z"/></svg>Public source code</span>
-              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Sign-ins stay on your PC</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Sign-ins stay on your computer</span>
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>Updates in-app</span>
             </div>
             </div>
@@ -399,7 +400,7 @@
             <div class="side-card privacy">
               <h4>Private by design</h4>
               <ul class="priv">
-                <li><b>Your sign-ins stay on your PC.</b> Nothing is uploaded.</li>
+                <li><b>Your sign-ins stay on your computer.</b> Nothing is uploaded.</li>
                 <li><b>No account needed.</b> Install and go.</li>
                 <li><b>Anonymous stats only,</b> and you can turn them off.</li>
               </ul>
@@ -407,8 +408,8 @@
             <div class="side-card">
               <h4>Other platforms</h4>
               <div id="dlOthers">
-                <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Apple Silicon</b><span>Coming soon</span></div><button class="btn" type="button" data-notify="Apple Silicon" data-place="download" aria-label="Notify me for macOS Apple Silicon">Notify me</button></div>
-                <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Intel</b><span>Coming soon</span></div><button class="btn" type="button" data-notify="Intel" data-place="download" aria-label="Notify me for macOS Intel">Notify me</button></div>
+                <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Apple Silicon</b><span>macOS 11 or later</span></div><a class="btn" data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener" aria-label="Download for macOS Apple Silicon">Download</a></div>
+                <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Intel</b><span>macOS 11 or later</span></div><a class="btn" data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener" aria-label="Download for macOS Intel">Download</a></div>
               </div>
             </div>
             <div class="side-card">
@@ -424,17 +425,17 @@
         <div class="trust" id="trust">
           <h3>Before you install</h3>
           <dl>
-            <div><dt>Works on</dt><dd>Windows 10 or 11, 64-bit</dd></div>
+            <div><dt>Works on</dt><dd>Windows 10 or 11 (64-bit), or macOS 11 or later on Apple Silicon or Intel</dd></div>
             <div><dt>You need</dt><dd>Claude Desktop, opened and signed in once. Claude Code only if you want to use it.</dd></div>
             <div><dt>File</dt><dd id="tFile">The newest installer from GitHub Releases</dd></div>
             <div><dt>Administrator rights</dt><dd>Not needed if you install only for yourself. Windows asks if you choose all users.</dd></div>
-            <div><dt>Code signing</dt><dd>Not signed yet, so SmartScreen may warn you. Click <b>More info</b>, then <b>Run anyway</b>.</dd></div>
-            <div><dt>Privacy</dt><dd>Sign-ins stay on your PC. The app sends anonymous stats you can turn off. <a href="#privacy">What is sent</a></dd></div>
+            <div><dt>Code signing</dt><dd>Not signed yet, so your computer may warn you. See what to do on <a href="#smartscreen">Windows</a> or <a href="#mac-open">Mac</a>.</dd></div>
+            <div><dt>Privacy</dt><dd>Sign-ins stay on your computer. The app sends anonymous stats you can turn off. <a href="#privacy">What is sent</a></dd></div>
             <div><dt>Source code</dt><dd><a href="https://github.com/sumanengbd/claude-switcher" rel="noopener">Read it on GitHub</a></dd></div>
             <div><dt>Remove it</dt><dd>Uninstall like any app. Your accounts are kept until you delete them. <a href="#uninstall">How to remove everything</a></dd></div>
           </dl>
           <div class="sha" id="shaBox" hidden>
-            <p><b>Check the file (SHA-256).</b> In PowerShell, this should print the same code:</p>
+            <p><b>Check the file (SHA-256).</b> In <span id="shaApp">PowerShell</span>, this should print the same code:</p>
             <div class="sha-row"><code id="shaCmd"></code><button class="btn small" type="button" data-copy="shaCmd">Copy</button></div>
             <div class="sha-row"><code id="shaSum"></code><button class="btn small" type="button" data-copy="shaSum">Copy</button></div>
           </div>
@@ -490,7 +491,11 @@
           </details>
           <details id="mac">
             <summary>Is there a Mac version?</summary>
-            <div class="ans"><p>Not yet, but it is coming very soon. Claude Switcher works on Windows 10 and 11 today. <a href="#notify-mac">Notify me for Mac</a> and we'll email you when it's ready.</p></div>
+            <div class="ans"><p>Yes. It works on macOS 11 or later. There is one file for <b>Apple Silicon</b> (M1 or newer) and one for <b>Intel</b> Macs. Both are in the <a href="#download">download section</a>.</p><p>Not sure which Mac you have? Open the Apple menu and choose <b>About This Mac</b>. If it lists a chip such as Apple M1, you need Apple Silicon.</p></div>
+          </details>
+          <details id="mac-open">
+            <summary>My Mac says it can't open the app. What do I do?</summary>
+            <div class="ans"><p>Apple hasn't checked the app yet, so macOS blocks it the first time.</p><ol><li>Drag Claude Switcher to <b>Applications</b> and open it once. Close the message.</li><li>Go to <b>System Settings → Privacy &amp; Security</b> and scroll down.</li><li>Click <b>Open Anyway</b> next to Claude Switcher and confirm.</li></ol><p>You only do this once per version. To be sure you have the right file, <a href="#trust">check its SHA-256 code</a> first.</p></div>
           </details>
           <details id="help">
             <summary>I installed it but no account appears. What should I do?</summary>
@@ -518,7 +523,7 @@
           </details>
           <details id="uninstall">
             <summary>How do I uninstall it and remove my data?</summary>
-            <div class="ans"><p>Go to Windows <b>Settings → Apps → Installed apps</b>, find Claude Switcher and choose <b>Uninstall</b>. Your accounts stay in <code>.claude-switch</code> in your user folder, and Claude Desktop keeps using the last one from there.</p><p>To remove everything, quit Claude Desktop first. Then delete <code>.claude-switch</code>, the <code>Claude Switcher</code> folder in <code>%APPDATA%</code>, and the <code>Claude</code> link there. <b>This signs you out of every account and can't be undone</b>, so make a copy of anything you want to keep.</p></div>
+            <div class="ans"><p>Go to Windows <b>Settings → Apps → Installed apps</b>, find Claude Switcher and choose <b>Uninstall</b>. Your accounts stay in <code>.claude-switch</code> in your user folder, and Claude Desktop keeps using the last one from there.</p><p>On a Mac, quit Claude Switcher and move it from <b>Applications</b> to the Bin.</p><p>To remove everything, quit Claude Desktop first. Then delete <code>.claude-switch</code>, the <code>Claude Switcher</code> folder in <code>%APPDATA%</code> (on a Mac, <code>~/Library/Application Support</code>), and the <code>Claude</code> link there. <b>This signs you out of every account and can't be undone</b>, so make a copy of anything you want to keep.</p></div>
           </details>
           <details>
             <summary>Is it free?</summary>
@@ -551,8 +556,8 @@
             </div>
             <ul class="checks">
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Free, no sign-up</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Windows now<span data-mac-soon>, macOS coming soon</span></span></li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Sign-ins stay on your PC</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>For Windows and macOS</span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Sign-ins stay on your computer</li>
             </ul>
           </div>
 
@@ -660,7 +665,7 @@
     </div>
   </dialog>
 
-  <script src="assets/site.js"></script>
+  <script src="assets/site.js?v=mac1"></script>
   <script>
     (() => {
       const { RELEASES, os, osLabel, mb, niceDate, reduced } = CS;
@@ -1171,10 +1176,10 @@
       const PLATFORMS = {
         setup: { icon: 'win', title: 'Claude Switcher for Windows', short: 'Windows', facts: ['Windows 10 / 11', '64-bit'], button: 'Download installer',
           steps: ['Run the file you downloaded.', 'If SmartScreen appears, click <b>More info → Run anyway</b>.', 'Name your current account. Your current Claude login becomes the first one.'] },
-        arm64: { icon: 'mac', title: 'Claude Switcher for Mac', short: 'macOS · Apple Silicon', sub: 'Apple Silicon Macs', facts: ['Apple Silicon'], button: 'Download for Apple Silicon',
-          steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'Open Claude Switcher from Applications.', 'Name your current account. Your current Claude login becomes the first one.'] },
-        x64: { icon: 'mac', title: 'Claude Switcher for Intel Mac', short: 'macOS · Intel', sub: 'Intel Macs', facts: ['Intel'], button: 'Download for Intel Mac',
-          steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'Open Claude Switcher from Applications.', 'Name your current account. Your current Claude login becomes the first one.'] }
+        arm64: { icon: 'mac', title: 'Claude Switcher for Mac', short: 'macOS · Apple Silicon', sub: 'M1 or newer', facts: ['Apple Silicon', 'macOS 11 or later'], button: 'Download for Apple Silicon',
+          steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'Open it once. If macOS blocks it, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.', 'Name your current account. Your current Claude login becomes the first one.'] },
+        x64: { icon: 'mac', title: 'Claude Switcher for Intel Mac', short: 'macOS · Intel', sub: 'Intel Macs', facts: ['Intel', 'macOS 11 or later'], button: 'Download for Intel Mac',
+          steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'Open it once. If macOS blocks it, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.', 'Name your current account. Your current Claude login becomes the first one.'] }
       };
       PLATFORMS.setup.sub = 'Windows 10 / 11 · 64-bit';
 
@@ -1187,8 +1192,9 @@
       function renderDownloads(rel) {
         const f = rel.files || {};
         const v = rel.version ? `v${rel.version}` : '';
-        const macOut = !!(f.arm64 || f.x64);
-        const featKind = os === 'mac' ? (f.arm64 || !f.x64 ? 'arm64' : 'x64') : 'setup';
+        const known = !!rel.version; // false when GitHub could not be reached
+        const macOut = !!(f.arm64 || f.x64) || !known;
+        const featKind = os === 'mac' ? (f.x64 && CS.macFileOf(f) === f.x64 ? 'x64' : 'arm64') : 'setup';
         const P = PLATFORMS[featKind];
         const file = f[featKind];
         const macSoon = os === 'mac' && !macOut;
@@ -1216,7 +1222,7 @@
         $('dlOthers').innerHTML = '';
         for (const k of Object.keys(PLATFORMS).filter((x) => macSoon || x !== featKind)) {
           const p = PLATFORMS[k];
-          const fl = f[k] || (k === 'setup' ? { url: rel.url || RELEASES } : null);
+          const fl = f[k] || (k === 'setup' || !known ? { url: rel.url || RELEASES } : null);
           const row = document.createElement('div');
           row.className = 'plat';
           row.innerHTML = `<div class="os-ico">${ICONS[p.icon]}</div><div><b>${p.short}</b><span>${fl ? `${p.sub}${fl.size ? ' · ' + mb(fl.size) : ''}` : 'Coming soon'}</span></div>`;
@@ -1234,12 +1240,13 @@
         }
 
         // Before you install: the facts about this exact file
-        const win = f.setup;
-        if (win && win.name) $('tFile').textContent = [win.name, mb(win.size), rel.date && `released ${niceDate(rel.date)}`].filter(Boolean).join(' · ');
-        $('shaBox').hidden = !(win && win.sha256);
-        if (win && win.sha256) {
-          $('shaCmd').textContent = `(Get-FileHash "$HOME\\Downloads\\${win.name}").Hash.ToLower()`;
-          $('shaSum').textContent = win.sha256;
+        const mine = file;
+        if (mine && mine.name) $('tFile').textContent = [mine.name, mb(mine.size), rel.date && `released ${niceDate(rel.date)}`].filter(Boolean).join(' · ');
+        $('shaBox').hidden = !(mine && mine.sha256);
+        if (mine && mine.sha256) {
+          $('shaApp').textContent = os === 'mac' ? 'Terminal' : 'PowerShell';
+          $('shaCmd').textContent = os === 'mac' ? `shasum -a 256 ~/Downloads/${mine.name}` : `(Get-FileHash "$HOME\\Downloads\\${mine.name}").Hash.ToLower()`;
+          $('shaSum').textContent = mine.sha256;
         }
 
         // Release notes
@@ -1268,20 +1275,20 @@
 
       function applyRelease(rel) {
         const v = rel.version ? `v${rel.version}` : '';
-        const setup = rel.files.setup;
+        const mainFile = os === 'mac' ? CS.macFileOf(rel.files) : rel.files.setup;
         const macOut = rel.files.arm64 || rel.files.x64;
         $('pillVersion').textContent = v || 'Latest';
         $('pillText').textContent = 'See what’s new in this release';
         $('releasePill').href = rel.url || RELEASES;
         $('dlVersion').textContent = v;
         if (v) $('bandVersion').textContent = `${v} · Free download`;
-        $('heroVersion').textContent = [v, setup && mb(setup.size), rel.date && `released ${niceDate(rel.date)}`, macOut ? '' : 'macOS coming soon'].filter(Boolean).join(' · ');
+        $('heroVersion').textContent = [v, mainFile && mb(mainFile.size), rel.date && `released ${niceDate(rel.date)}`, macOut ? 'Windows and macOS' : 'macOS coming soon'].filter(Boolean).join(' · ');
         $('dlLead').textContent = `${v ? `Version ${rel.version}, released ${niceDate(rel.date)}. ` : ''}${macOut ? 'For Windows and macOS.' : 'Windows available now, macOS coming soon.'}`;
         renderDownloads(rel);
       }
       CS.latest.then((rel) => { applyRelease(rel); keepLinkTarget(); }).catch(() => {
         renderDownloads({ files: {} });
-        $('heroVersion').textContent = 'Latest release on GitHub · macOS coming soon';
+        $('heroVersion').textContent = 'Latest release on GitHub';
       });
 
       document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {

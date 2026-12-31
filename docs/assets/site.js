@@ -93,12 +93,12 @@ window.CS = (() => {
     const add = (key, url, extra) => { if (url) files[key] = { url, name: url.split('/').pop(), size: (extra || {}).size, sha256: sha((extra || {}).sha256) }; };
     add('setup', d['win32-x64'] || m.downloadUrl, info.setup);
     add('portable', info.portable && info.portable.url, info.portable);
-    add('arm64', d['darwin-arm64']);
-    add('x64', d['darwin-x64']);
+    add('arm64', d['darwin-arm64'], info.arm64);
+    add('x64', d['darwin-x64'], info.x64);
     return { version: m.version, date: m.publishedAt, url: `https://github.com/${REPO}/releases/tag/v${m.version}`, files };
   }
 
-  const KEY = 'cs-latest-4';
+  const KEY = 'cs-latest-5';
   async function load() {
     try {
       const c = JSON.parse(sessionStorage.getItem(KEY) || 'null');
@@ -110,7 +110,16 @@ window.CS = (() => {
     return data;
   }
   let version = '';
-  const latest = load().then((rel) => { version = rel.version || ''; return rel; });
+  // Which Mac: Chrome and Edge can tell; Safari and Firefox cannot, so they get Apple Silicon
+  // with the Intel file offered next to it (the Apple Silicon file does not run on Intel Macs).
+  let macKind = 'arm64';
+  const macReady = os === 'mac' && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues
+    ? Promise.race([
+      navigator.userAgentData.getHighEntropyValues(['architecture']).then((v) => { if (v.architecture === 'x86') macKind = 'x64'; }).catch(() => {}),
+      new Promise((done) => setTimeout(done, 1000))
+    ]) : Promise.resolve();
+  const macFileOf = (f) => f[macKind] || (macKind === 'arm64' ? f.x64 : null);
+  const latest = Promise.all([load(), macReady]).then(([rel]) => { version = rel.version || ''; return rel; });
 
   /* ---------- anonymous counters (off until COUNT_EVENTS) ---------- */
   const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').slice(0, 40);
@@ -183,8 +192,10 @@ window.CS = (() => {
         <button class="x" type="button" data-close aria-label="Close">${X}</button>
       </div>
       <ol class="next-steps">
-        <li><div><b>Run the file you downloaded.</b> <span id="nextFile"></span></div></li>
-        <li><div><b>If Windows shows a blue warning,</b> click <b>More info</b>, then <b>Run anyway</b>. The app isn’t code-signed yet. You can <a href="${HOME}#trust">check the file first</a>.</div></li>
+        <li data-next="win"><div><b>Run the file you downloaded.</b> <span id="nextFile"></span></div></li>
+        <li data-next="win"><div><b>If Windows shows a blue warning,</b> click <b>More info</b>, then <b>Run anyway</b>. The app isn’t code-signed yet. You can <a href="${HOME}#trust">check the file first</a>.</div></li>
+        <li data-next="mac" hidden><div><b>Open the file and drag the app to Applications.</b> <span id="nextMac"></span></div></li>
+        <li data-next="mac" hidden><div><b>Open Claude Switcher once.</b> macOS blocks it the first time, because Apple hasn’t checked the app. Close that message, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</div></li>
         <li><div><b>Name your current account.</b> Your current Claude login becomes your first account, so keep Claude Desktop signed in.</div></li>
         <li><div><b>Add your second account</b> with <b>New account</b>. You sign in inside Claude itself, never in Claude Switcher.</div></li>
         <li><div><b>Make your first switch.</b> Click <b>Switch</b> next to the other account.</div></li>
@@ -284,12 +295,19 @@ window.CS = (() => {
       $('nSend').disabled = false;
     }
   });
-  if (location.hash === '#notify-mac') openNotify('', 'link');
+  // Old links to the Mac waiting list lead to the download once there is one.
+  if (location.hash === '#notify-mac') {
+    latest.catch(() => ({ files: {} })).then((rel) => {
+      if (rel.files.arm64 || rel.files.x64) location.replace(`${HOME}#download`);
+      else openNotify('', 'link');
+    });
+  }
 
   /* ---------- the main button, on every page ---------- */
   const ICON = {
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>',
+    mac: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>',
     win: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg>'
   };
   /**
@@ -300,13 +318,15 @@ window.CS = (() => {
   function setButtons(rel) {
     const f = (rel && rel.files) || {};
     const v = rel && rel.version ? `v${rel.version}` : '';
-    const macFile = f.arm64 || f.x64;
+    const macFile = macFileOf(f);
+    const macOut = !!(f.arm64 || f.x64);
+    const macName = macFile && macFile === f.x64 ? 'Intel' : 'Apple Silicon';
     document.querySelectorAll('[data-cta]').forEach((a) => {
       const label = a.querySelector('.cta-label');
       const sub = a.querySelector('.cta-sub');
       const small = a.dataset.cta === 'nav';
       const icon = a.querySelector('svg');
-      if (os === 'mac' && !macFile) {
+      if (os === 'mac' && rel && !macOut) {
         a.href = '#notify-mac';
         label.textContent = small ? 'Notify me' : 'Notify me for Mac';
         if (small) a.setAttribute('aria-label', 'Notify me for Mac');
@@ -316,17 +336,24 @@ window.CS = (() => {
       }
       const file = os === 'mac' ? macFile : f.setup;
       a.href = file ? file.url : (rel && rel.url) || RELEASES;
+      if (small && os === 'mac') icon.outerHTML = ICON.mac;
       label.textContent = small ? 'Download' : os === 'mac' ? 'Download for Mac' : 'Download for Windows';
-      if (sub) sub.textContent = [v || 'Latest version', file && mb(file.size), os === 'mobile' ? 'for your PC' : 'Free'].filter(Boolean).join(' · ');
+      if (sub) sub.textContent = [v || 'Latest version', file && mb(file.size), os === 'mobile' ? 'for your PC' : os === 'mac' && macFile ? macName : 'Free'].filter(Boolean).join(' · ');
     });
-    document.querySelectorAll('[data-cta-alt]').forEach((a) => { a.hidden = !((os === 'other' || os === 'mobile') && !macFile); });
+    document.querySelectorAll('[data-cta-alt]').forEach((a) => { a.hidden = !(rel && (os === 'other' || os === 'mobile') && !macOut); });
     document.querySelectorAll('[data-win-link]').forEach((a) => {
       // Mac visitors can still get the Windows file, for example for another computer.
       a.hidden = os !== 'mac';
       if (f.setup) a.href = f.setup.url;
     });
-    document.querySelectorAll('[data-portable]').forEach((a) => { a.hidden = !f.portable; if (f.portable) a.href = f.portable.url; });
-    document.querySelectorAll('[data-mac-soon]').forEach((n) => { n.hidden = !!macFile; });
+    // The other kind of Mac.
+    const otherMac = macFile === f.x64 ? f.arm64 : f.x64;
+    document.querySelectorAll('[data-mac-other]').forEach((a) => {
+      a.hidden = !(os === 'mac' && macFile && otherMac);
+      if (otherMac) { a.href = otherMac.url; a.textContent = otherMac === f.x64 ? 'Intel Mac version' : 'Apple Silicon version'; }
+    });
+    document.querySelectorAll('[data-portable]').forEach((a) => { a.hidden = !f.portable || os === 'mac'; if (f.portable) a.href = f.portable.url; });
+    document.querySelectorAll('[data-mac-soon]').forEach((n) => { n.hidden = !rel || macOut; });
   }
   setButtons(null);
   latest.then(setButtons, () => {});
@@ -343,9 +370,12 @@ window.CS = (() => {
     const href = a.href || '';
     if (/\/releases\/download\/.+\.(exe|dmg)$/i.test(href)) {
       track('download', placement || 'link');
-      if (/\.exe$/i.test(href) && a.id !== 'nextRetry') {
+      if (a.id !== 'nextRetry') {
         const name = decodeURIComponent(href.split('/').pop());
-        $('nextFile').textContent = `It’s called ${name}${os === 'win' ? '.' : ' and runs on a Windows 10 or 11 PC.'}`;
+        const forMac = /\.dmg$/i.test(name);
+        $('next').querySelectorAll('[data-next]').forEach((li) => { li.hidden = (li.dataset.next === 'mac') !== forMac; });
+        if (forMac) $('nextMac').textContent = `It’s called ${name} and is for ${/x64/.test(name) ? 'Intel Macs' : 'Apple Silicon Macs (M1 or newer)'}. Not sure which you have? Look in the Apple menu under About This Mac.`;
+        else $('nextFile').textContent = `It’s called ${name}${os === 'win' ? '.' : ' and runs on a Windows 10 or 11 PC.'}`;
         $('nextRetry').href = href;
         setTimeout(() => open($('next'), $('next').querySelector('.btn.primary')), 350);
       }
@@ -370,5 +400,5 @@ window.CS = (() => {
     });
   });
 
-  return { REPO, RELEASES, HOME, os, osLabel, isIOS, reduced, latest, rpc, track, mb, niceDate, openNotify, ICON };
+  return { REPO, RELEASES, HOME, os, osLabel, isIOS, reduced, latest, macFileOf, rpc, track, mb, niceDate, openNotify, ICON };
 })();

@@ -15,9 +15,12 @@ Get the latest version from the **[website](https://sumanengbd.github.io/claude-
 | Platform | File |
 | --- | --- |
 | Windows 10/11 | `Claude-Switcher-Setup-<version>.exe` (or the Portable `.exe`) |
-| macOS (Apple Silicon and Intel) | Coming soon. [Get notified](https://sumanengbd.github.io/claude-switcher/#notify-mac) |
+| macOS 11+ on Apple Silicon (M1 or newer) | `Claude-Switcher-<version>-mac-arm64.dmg` |
+| macOS 11+ on Intel | `Claude-Switcher-<version>-mac-x64.dmg` |
 
 You need Claude Desktop installed and signed in once. The Windows app is not code-signed yet, so SmartScreen may show a warning: click **More info → Run anyway**. The website shows the [SHA-256 of the latest installer](https://sumanengbd.github.io/claude-switcher/#trust) so you can check it.
+
+**First launch on a Mac:** the app isn't notarized by Apple, so macOS blocks it once. Drag it to **Applications**, open it, then go to **System Settings → Privacy & Security → Open Anyway**.
 
 Guides: [set up each feature](https://sumanengbd.github.io/claude-switcher/guides/).
 
@@ -46,7 +49,7 @@ cswitch backup              # back up every account now
 
 ## How it works
 
-| | Windows | macOS (coming soon) |
+| | Windows | macOS |
 | --- | --- | --- |
 | Claude Desktop data | `%APPDATA%\Claude` (junction) | `~/Library/Application Support/Claude` (symlink) |
 | Engine | `ClaudeSwitch.ps1` (PowerShell) | `lib/claude-engine.js` (Node) |
