@@ -230,11 +230,11 @@ const CTA = `<aside class="get" aria-labelledby="get-title">
         <h2 id="get-title">Get Claude Switcher</h2>
         <p>Free for Windows 10 and 11, and for macOS 11 or later.</p>
         <div class="cta">
-          <a class="btn primary big two-line" data-cta="guide" href="${REPO}/releases/latest">${DOWN}<span class="dl-main"><span class="cta-label">Download for Windows</span><small class="cta-sub">Latest version · Free</small></span></a>
-          <a class="btn big" data-cta-alt data-place="guide" href="#notify-mac" hidden>Notify me for Mac</a>
+          <a class="btn primary big two-line" data-dl="win" data-place="guide" href="${REPO}/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg><span class="dl-main"><span class="dl-label">Download for Windows</span><small class="dl-sub">Windows 10 / 11</small></span></a>
+          <a class="btn big two-line" data-dl="mac" data-place="guide" href="${REPO}/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span class="dl-main"><span class="dl-label">Download for Mac</span><small class="dl-sub">macOS 11 or later</small></span></a>
           <button class="btn big" type="button" data-share="page"><span>Copy link</span></button>
         </div>
-        <div class="cta-meta"><a href="../app/">Try the live preview</a><a href="https://youtu.be/xgNLRF_CWqw" rel="noopener">Watch the video</a><a href="../#trust">Before you install</a><a data-mac-other data-place="guide" href="${REPO}/releases/latest" hidden>Intel Mac version</a><a data-win-link data-place="guide" href="${REPO}/releases/latest" hidden>Get the Windows version</a></div>
+        <div class="cta-meta"><a href="../app/">Try the live preview</a><a href="https://youtu.be/xgNLRF_CWqw" rel="noopener">Watch the video</a><a href="../#trust">Before you install</a><a data-mac-other data-place="guide" href="${REPO}/releases/latest" hidden>Intel Mac version</a></div>
       </aside>
       <p class="disclaimer">Claude Switcher is an unofficial tool. It is not made by or affiliated with Anthropic. “Claude” is a trademark of Anthropic.</p>`;
 
@@ -264,7 +264,7 @@ function page({ url, title, desc, main, schema }) {
   <meta name="twitter:description" content="${esc(desc)}" />
   <meta name="twitter:image" content="${SITE}assets/share.png" />
   <link rel="icon" href="../assets/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="../assets/site.css" />
+  <link rel="stylesheet" href="../assets/site.css?v=mac2" />
   <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...schema, url: full }).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
@@ -275,7 +275,9 @@ function page({ url, title, desc, main, schema }) {
         <a href="../#features">Features</a>
         <a href="./">Guides</a>
         <a href="../#faq">FAQ</a>
-        <a class="btn primary nav-dl" data-cta="nav" href="${REPO}/releases/latest">${DOWN}<span class="cta-label">Download</span></a>
+        <span class="nav-get">Download</span>
+        <a class="btn primary nav-dl" data-dl="win" data-place="nav" href="${REPO}/releases/latest" aria-label="Download for Windows"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg><span class="dl-label">Windows</span></a>
+        <a class="btn nav-dl" data-dl="mac" data-place="nav" href="${REPO}/releases/latest" aria-label="Download for Mac"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span class="dl-label">Mac</span></a>
       </nav>
     </div>
   </header>
@@ -283,7 +285,7 @@ function page({ url, title, desc, main, schema }) {
 ${main}
       ${CTA}
   </main>
-  <script src="../assets/site.js?v=mac1"></script>
+  <script src="../assets/site.js?v=mac2"></script>
 </body>
 </html>
 `;

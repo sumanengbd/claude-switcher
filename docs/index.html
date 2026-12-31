@@ -40,7 +40,7 @@
   <link rel="icon" href="assets/favicon.png" />
   <script>document.documentElement.classList.add('js');</script>
   <link rel="apple-touch-icon" href="assets/icon.png" />
-  <link rel="stylesheet" href="assets/site.css?v=desk1" />
+  <link rel="stylesheet" href="assets/site.css?v=mac2" />
 </head>
 <body>
   <div class="loader" id="loader" aria-hidden="true">
@@ -64,10 +64,9 @@
         <a href="#features">Features</a>
         <a href="guides/">Guides</a>
         <a href="#faq">FAQ</a>
-        <a class="btn primary nav-dl" data-cta="nav" href="https://github.com/sumanengbd/claude-switcher/releases/latest">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg>
-          <span class="cta-label">Download</span>
-        </a>
+        <span class="nav-get">Download</span>
+        <a class="btn primary nav-dl" data-dl="win" data-place="nav" href="https://github.com/sumanengbd/claude-switcher/releases/latest" aria-label="Download for Windows"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg><span class="dl-label">Windows</span></a>
+        <a class="btn nav-dl" data-dl="mac" data-place="nav" href="https://github.com/sumanengbd/claude-switcher/releases/latest" aria-label="Download for Mac"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span class="dl-label">Mac</span></a>
       </nav>
     </div>
   </header>
@@ -83,14 +82,8 @@
           <h1 class="load-in" style="--d:1">Every Claude account, <span>one click away.</span></h1>
           <p class="lead load-in" style="--d:2">Claude Switcher keeps each of your Claude accounts in its own profile, so you can jump between work, personal and client accounts in Claude Desktop and Claude Code without signing out.</p>
           <div class="cta load-in" style="--d:3">
-            <a class="btn primary big two-line" data-cta="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-              <span class="dl-main"><span class="cta-label">Download for Windows</span><small class="cta-sub">Latest version · Free</small></span>
-            </a>
-            <a class="btn big two-line" data-cta-alt data-place="hero" href="#notify-mac" hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
-              <span class="dl-main"><span>Notify me for Mac</span><small>Coming soon</small></span>
-            </a>
+            <a class="btn primary big two-line" data-dl="win" data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg><span class="dl-main"><span class="dl-label">Download for Windows</span><small class="dl-sub">Windows 10 / 11</small></span></a>
+            <a class="btn big two-line" data-dl="mac" data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span class="dl-main"><span class="dl-label">Download for Mac</span><small class="dl-sub">macOS 11 or later</small></span></a>
             <a class="btn big" href="https://github.com/sumanengbd/claude-switcher" rel="noopener">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
               GitHub
@@ -99,9 +92,8 @@
           <div class="cta-meta load-in" style="--d:3">
             <span id="heroVersion">For Windows and macOS</span>
             <a data-mac-other data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Intel Mac version</a>
-            <a data-win-link data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Get the Windows version</a>
-            <a data-portable data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Portable version</a>
-            <a href="#download">Other platforms</a>
+            <a data-portable data-place="hero" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Windows portable</a>
+            <a href="#download">All downloads</a>
             <a href="https://github.com/sumanengbd/claude-switcher/releases" rel="noopener">All releases</a>
           </div>
       </div>
@@ -371,16 +363,18 @@
               <div class="dl-os" id="dlFeatIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg></div>
               <div>
                 <div class="dl-chip" id="dlFeatChip"><i></i><span>Available now</span></div>
-                <h3 id="dlFeatTitle">Claude Switcher for Windows</h3>
+                <h3 id="dlFeatTitle">Claude Switcher for Windows and Mac</h3>
               </div>
             </div>
             <div class="dl-facts" id="dlFacts">
-              <span class="fact">Windows 10 / 11 · 64-bit</span>
+              <span class="fact">Windows 10 / 11</span>
+              <span class="fact">macOS 11 or later</span>
               <span class="fact">Free</span>
             </div>
             <div class="dl-actions">
-              <a class="btn primary big" id="dlFeatBtn" data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Download installer</span></a>
-              <small id="dlFeatNote">Free, from GitHub Releases. <a data-portable data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Portable version</a></small>
+              <a class="btn primary big two-line" data-dl="win" data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg><span class="dl-main"><span class="dl-label">Download for Windows</span><small class="dl-sub">Windows 10 / 11</small></span></a>
+              <a class="btn big two-line" data-dl="mac" data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span class="dl-main"><span class="dl-label">Download for Mac</span><small class="dl-sub">macOS 11 or later</small></span></a>
+              <small id="dlFeatNote">Free, from GitHub Releases. <a data-mac-other data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Intel Mac version</a> &nbsp; <a data-portable data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest" hidden>Windows portable</a></small>
             </div>
             <div class="dl-trust">
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z"/></svg>Public source code</span>
@@ -406,7 +400,7 @@
               </ul>
             </div>
             <div class="side-card">
-              <h4>Other platforms</h4>
+              <h4>All downloads</h4>
               <div id="dlOthers">
                 <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Apple Silicon</b><span>macOS 11 or later</span></div><a class="btn" data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener" aria-label="Download for macOS Apple Silicon">Download</a></div>
                 <div class="plat"><div class="os-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg></div><div><b>macOS · Intel</b><span>macOS 11 or later</span></div><a class="btn" data-place="download" href="https://github.com/sumanengbd/claude-switcher/releases/latest" rel="noopener" aria-label="Download for macOS Intel">Download</a></div>
@@ -547,11 +541,8 @@
             <h2 id="band-title">Stop signing out.<span>Start switching.</span></h2>
             <p>Every Claude account you use, one click apart. Set it up once and never type a password to change accounts again.</p>
             <div class="cta">
-              <a class="btn primary big" data-cta="footer-banner" href="https://github.com/sumanengbd/claude-switcher/releases/latest">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-                <span class="cta-label">Download for Windows</span>
-              </a>
-              <a class="btn big" data-cta-alt data-place="footer-banner" href="#notify-mac" hidden>Notify me for Mac</a>
+              <a class="btn primary big two-line" data-dl="win" data-place="footer-banner" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg><span class="dl-main"><span class="dl-label">Download for Windows</span><small class="dl-sub">Windows 10 / 11</small></span></a>
+              <a class="btn big two-line" data-dl="mac" data-place="footer-banner" href="https://github.com/sumanengbd/claude-switcher/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span class="dl-main"><span class="dl-label">Download for Mac</span><small class="dl-sub">macOS 11 or later</small></span></a>
               <button class="btn big" type="button" data-share="home"><span>Copy link</span></button>
             </div>
             <ul class="checks">
@@ -665,7 +656,7 @@
     </div>
   </dialog>
 
-  <script src="assets/site.js?v=mac1"></script>
+  <script src="assets/site.js?v=mac2"></script>
   <script>
     (() => {
       const { RELEASES, os, osLabel, mb, niceDate, reduced } = CS;
@@ -1174,14 +1165,14 @@
       const ICONS = { win: "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z\"/></svg>", mac: "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z\"/></svg>" };
       const DL_ICON = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M5 21h14\"/></svg>";
       const PLATFORMS = {
-        setup: { icon: 'win', title: 'Claude Switcher for Windows', short: 'Windows', facts: ['Windows 10 / 11', '64-bit'], button: 'Download installer',
+        setup: { icon: 'win', short: 'Windows',
           steps: ['Run the file you downloaded.', 'If SmartScreen appears, click <b>More info → Run anyway</b>.', 'Name your current account. Your current Claude login becomes the first one.'] },
-        arm64: { icon: 'mac', title: 'Claude Switcher for Mac', short: 'macOS · Apple Silicon', sub: 'M1 or newer', facts: ['Apple Silicon', 'macOS 11 or later'], button: 'Download for Apple Silicon',
+        arm64: { icon: 'mac', short: 'macOS · Apple Silicon', sub: 'M1 or newer',
           steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'Open it once. If macOS blocks it, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.', 'Name your current account. Your current Claude login becomes the first one.'] },
-        x64: { icon: 'mac', title: 'Claude Switcher for Intel Mac', short: 'macOS · Intel', sub: 'Intel Macs', facts: ['Intel', 'macOS 11 or later'], button: 'Download for Intel Mac',
+        x64: { icon: 'mac', short: 'macOS · Intel', sub: 'Intel Macs',
           steps: ['Open the DMG and drag the app to <b>Applications</b>.', 'Open it once. If macOS blocks it, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.', 'Name your current account. Your current Claude login becomes the first one.'] }
       };
-      PLATFORMS.setup.sub = 'Windows 10 / 11 · 64-bit';
+      PLATFORMS.setup.sub = 'Installer';
 
       const HIGHLIGHTS = [
         '**Switch in one click** from the window, the tray or a hotkey',
@@ -1198,30 +1189,17 @@
         const P = PLATFORMS[featKind];
         const file = f[featKind];
         const macSoon = os === 'mac' && !macOut;
-        $('dlFeatIcon').innerHTML = ICONS[P.icon];
-        $('dlFeatTitle').textContent = P.title;
-        const chip = $('dlFeatChip');
-        chip.classList.toggle('soon', macSoon);
-        chip.querySelector('span').textContent = macSoon ? 'Coming soon' : os === 'mac' ? 'For your Mac' : os === 'win' ? 'For your PC' : 'Available now';
-        const facts = macSoon
-          ? ['<span class="fact">Apple Silicon and Intel</span>', '<span class="fact">Windows is available now</span>']
-          : [v && `<span class="fact"><b>${v}</b></span>`, ...P.facts.map((x) => `<span class="fact">${x}</span>`),
-            file && file.size && `<span class="fact">${mb(file.size)}</span>`, rel.date && `<span class="fact">Released ${niceDate(rel.date)}</span>`];
-        $('dlFacts').innerHTML = facts.filter(Boolean).join('');
-        const btn = $('dlFeatBtn');
-        btn.href = macSoon ? '#notify-mac' : file ? file.url : rel.url || RELEASES;
-        btn.querySelector('span').textContent = macSoon ? 'Notify me for Mac' : P.button;
-        if (macSoon) {
-          btn.querySelector('svg').outerHTML = CS.ICON.bell;
-          $('dlFeatNote').textContent = 'One email when the Mac version is ready.';
-        }
-        $('dlStepsTitle').textContent = macSoon ? 'Install on Windows' : 'Install in a minute';
+        $('dlFeatIcon').innerHTML = DL_ICON;
+        $('dlFeatTitle').textContent = macOut ? 'Claude Switcher for Windows and Mac' : 'Claude Switcher for Windows';
+        $('dlFacts').innerHTML = [v && `<span class="fact"><b>${v}</b></span>`, '<span class="fact">Windows 10 / 11</span>',
+          macOut && '<span class="fact">macOS 11 or later</span>', rel.date && `<span class="fact">Released ${niceDate(rel.date)}</span>`].filter(Boolean).join('');
+        $('dlStepsTitle').textContent = os === 'mac' && !macSoon ? 'Install on a Mac' : 'Install on Windows';
         $('dlSteps').innerHTML = (macSoon ? PLATFORMS.setup : P).steps.map((t) => `<li><span>${t}</span></li>`).join('');
 
-        // Other platforms
+        // All downloads
         $('dlOthers').innerHTML = '';
-        for (const k of Object.keys(PLATFORMS).filter((x) => macSoon || x !== featKind)) {
-          const p = PLATFORMS[k];
+        for (const k of ['setup', 'portable', 'arm64', 'x64'].filter((x) => x !== 'portable' || f.portable)) {
+          const p = PLATFORMS[k] || { icon: 'win', short: 'Windows portable', sub: 'No install' };
           const fl = f[k] || (k === 'setup' || !known ? { url: rel.url || RELEASES } : null);
           const row = document.createElement('div');
           row.className = 'plat';
@@ -1275,14 +1253,13 @@
 
       function applyRelease(rel) {
         const v = rel.version ? `v${rel.version}` : '';
-        const mainFile = os === 'mac' ? CS.macFileOf(rel.files) : rel.files.setup;
         const macOut = rel.files.arm64 || rel.files.x64;
         $('pillVersion').textContent = v || 'Latest';
         $('pillText').textContent = 'See what’s new in this release';
         $('releasePill').href = rel.url || RELEASES;
         $('dlVersion').textContent = v;
         if (v) $('bandVersion').textContent = `${v} · Free download`;
-        $('heroVersion').textContent = [v, mainFile && mb(mainFile.size), rel.date && `released ${niceDate(rel.date)}`, macOut ? 'Windows and macOS' : 'macOS coming soon'].filter(Boolean).join(' · ');
+        $('heroVersion').textContent = [v, rel.date && `released ${niceDate(rel.date)}`, macOut ? 'Windows and macOS' : 'macOS coming soon'].filter(Boolean).join(' · ');
         $('dlLead').textContent = `${v ? `Version ${rel.version}, released ${niceDate(rel.date)}. ` : ''}${macOut ? 'For Windows and macOS.' : 'Windows available now, macOS coming soon.'}`;
         renderDownloads(rel);
       }

@@ -1,6 +1,6 @@
 /*
- * Shared by every page of the website: finds the latest release, sets the right
- * button for the visitor's system, and runs the "Notify me for Mac" and
+ * Shared by every page of the website: finds the latest release, fills in the
+ * Windows and Mac download buttons, and runs the "Notify me for Mac" and
  * "What happens next" windows. No version is written here: it always comes from
  * GitHub, so publishing a release updates every page.
  */
@@ -311,49 +311,44 @@ window.CS = (() => {
     win: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 3h6.7v8.2H3V4.5A1.5 1.5 0 0 1 4.5 3zM12.8 3h6.7A1.5 1.5 0 0 1 21 4.5v6.7h-8.2zM3 12.8h8.2V21H4.5A1.5 1.5 0 0 1 3 19.5zM12.8 12.8H21v6.7a1.5 1.5 0 0 1-1.5 1.5h-6.7z"/></svg>'
   };
   /**
-   * <a data-cta="hero"> with .cta-label and, if wanted, .cta-sub: download for Windows
-   * visitors, Notify me for Mac visitors. <a data-cta-alt> is the second choice, shown when the
-   * system is unknown or a phone.
+   * Every download spot has two buttons: <a data-dl="win"> and <a data-dl="mac">, with .dl-label
+   * and, if wanted, .dl-sub. The visitor's own system is the highlighted one. If the newest
+   * release has no Mac file, the Mac button becomes "Notify me".
+   * <a data-cta> is a single button for the visitor's own system.
    */
   function setButtons(rel) {
     const f = (rel && rel.files) || {};
-    const v = rel && rel.version ? `v${rel.version}` : '';
     const macFile = macFileOf(f);
-    const macOut = !!(f.arm64 || f.x64);
-    const macName = macFile && macFile === f.x64 ? 'Intel' : 'Apple Silicon';
+    const macSoon = !!(rel && rel.version) && !f.arm64 && !f.x64;
+    const page = (rel && rel.url) || RELEASES;
+    const files = { win: f.setup, mac: macFile };
+    document.querySelectorAll('[data-dl]').forEach((a) => {
+      const kind = a.dataset.dl;
+      const file = files[kind];
+      const soon = kind === 'mac' && macSoon;
+      const small = a.dataset.place === 'nav';
+      const text = `${soon ? 'Notify me' : 'Download'} for ${kind === 'mac' ? 'Mac' : 'Windows'}`;
+      a.classList.toggle('primary', kind === (os === 'mac' ? 'mac' : 'win'));
+      a.href = soon ? '#notify-mac' : file ? file.url : page;
+      if (small) a.setAttribute('aria-label', text);
+      else a.querySelector('.dl-label').textContent = text;
+      const sub = a.querySelector('.dl-sub');
+      if (sub && soon) sub.textContent = 'Coming soon';
+      else if (sub && file) sub.textContent = [kind === 'win' ? 'Windows 10 / 11' : file === f.x64 ? 'Intel' : 'Apple Silicon', mb(file.size)].filter(Boolean).join(' · ');
+    });
     document.querySelectorAll('[data-cta]').forEach((a) => {
-      const label = a.querySelector('.cta-label');
-      const sub = a.querySelector('.cta-sub');
-      const small = a.dataset.cta === 'nav';
-      const icon = a.querySelector('svg');
-      if (os === 'mac' && rel && !macOut) {
-        a.href = '#notify-mac';
-        label.textContent = small ? 'Notify me' : 'Notify me for Mac';
-        if (small) a.setAttribute('aria-label', 'Notify me for Mac');
-        if (sub) sub.textContent = 'macOS version coming soon';
-        icon.outerHTML = ICON.bell;
-        return;
-      }
+      const soon = os === 'mac' && macSoon;
       const file = os === 'mac' ? macFile : f.setup;
-      a.href = file ? file.url : (rel && rel.url) || RELEASES;
-      if (small && os === 'mac') icon.outerHTML = ICON.mac;
-      label.textContent = small ? 'Download' : os === 'mac' ? 'Download for Mac' : 'Download for Windows';
-      if (sub) sub.textContent = [v || 'Latest version', file && mb(file.size), os === 'mobile' ? 'for your PC' : os === 'mac' && macFile ? macName : 'Free'].filter(Boolean).join(' · ');
+      a.href = soon ? '#notify-mac' : file ? file.url : page;
+      a.querySelector('.cta-label').textContent = `${soon ? 'Notify me' : 'Download'} for ${os === 'mac' ? 'Mac' : 'Windows'}`;
     });
-    document.querySelectorAll('[data-cta-alt]').forEach((a) => { a.hidden = !(rel && (os === 'other' || os === 'mobile') && !macOut); });
-    document.querySelectorAll('[data-win-link]').forEach((a) => {
-      // Mac visitors can still get the Windows file, for example for another computer.
-      a.hidden = os !== 'mac';
-      if (f.setup) a.href = f.setup.url;
-    });
-    // The other kind of Mac.
+    // The other kind of Mac: the Apple Silicon file does not run on Intel.
     const otherMac = macFile === f.x64 ? f.arm64 : f.x64;
     document.querySelectorAll('[data-mac-other]').forEach((a) => {
-      a.hidden = !(os === 'mac' && macFile && otherMac);
+      a.hidden = !(macFile && otherMac);
       if (otherMac) { a.href = otherMac.url; a.textContent = otherMac === f.x64 ? 'Intel Mac version' : 'Apple Silicon version'; }
     });
-    document.querySelectorAll('[data-portable]').forEach((a) => { a.hidden = !f.portable || os === 'mac'; if (f.portable) a.href = f.portable.url; });
-    document.querySelectorAll('[data-mac-soon]').forEach((n) => { n.hidden = !rel || macOut; });
+    document.querySelectorAll('[data-portable]').forEach((a) => { a.hidden = !f.portable; if (f.portable) a.href = f.portable.url; });
   }
   setButtons(null);
   latest.then(setButtons, () => {});
